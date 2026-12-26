@@ -118,7 +118,7 @@ const cilingirNesnesi = koy('cilingir-seti', [0.35, 0.1, 0.2], 0xc8d0d8, 20.2, -
 
 const sonNobetci = new Nobetci(sahne, { yol: [[-7.4, -1.5], [20.5, -1.5], [20.5, -18.5], [24, -18.5]], hiz: 5.5, dongu: false, menzil: 8 });
 const nobetciler = [
-  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [41.5, -10], [45, -22], [45.3, -21.9], [41.5, -10]], hiz: 2.1, dongu: true, menzil: 10, yariAci: 0.87 }), // avlu: doğu yarısında gidip gelir, ışığın yolunu ve gardiyan odasının önünü görmez. Doğu dönüşü (41.5) sura yeni çıkanı uzun görmeyecek kadar
+  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [41.5, -10], [45, -22], [45.3, -21.9], [41.5, -10]], hiz: 2.1, dongu: true, menzil: 10, yariAci: 0.87 }), // avlu: doğu yarısında gidip gelir, ışığın yolunu ve gardiyan odasının önünü görmez. Menzil ve doğu dönüşü (41.5): sura yeni çıkanı 0,6 sn'den uzun görmesin
   new Nobetci(sahne, { yol: [[55, -8.5], [55, -13.3], [72, -13.3], [72, -8.5]], hiz: 1.9, dongu: true, menzil: 11, yariAci: Math.PI / 4 }), // surların batısı
   new Nobetci(sahne, { yol: [[80, -13.3], [80, -8.5], [98.5, -8.5], [98.5, -13.3]], hiz: 1.9, dongu: true, menzil: 11, yariAci: Math.PI / 4 }), // surların doğusu
 ];
