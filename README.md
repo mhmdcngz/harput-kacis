@@ -7,7 +7,7 @@ LocalHost takımının game jam oyunu. Tarayıcıda oynanan, 3 bölümlük 3D ka
 
 ## Şu an ne durumda?
 
-Oyun baştan sona oynanıyor: 3 bölüm, 3 anahtar, nöbetçiler, 10 dakikalık süre, ışığın sonunda "Kaç / Kurtar" seçimi, iki son. Kale, şehir ve minare gerçek Harput'a bakılarak yapıldı. Mini oyunların yerinde geçici ekranlar var: **Boşluk** geçirir, **X** kaybettirir.
+Oyun baştan sona oynanıyor: 3 bölüm, 3 anahtar, nöbetçiler, 10 dakikalık süre, ışığın sonunda "Kaç / Kurtar" seçimi, iki son. Kale, şehir ve minare gerçek Harput'a bakılarak yapıldı. Dört mini oyun ve kız kardeşin takibi oyuna bağlı.
 
 ## Başlamadan önce (bir kez)
 
@@ -131,7 +131,7 @@ if (adres) new Audio(adres).play();
 
 ## Mini oyun ekleme (Mali)
 
-Her mini oyun `mini-oyunlar/` içinde bir dosyadır ve tek bir işlev dışa verir. Şu an hepsi yer tutucu: **Boşluk** başarır, **X** başaramaz. Dosyanın içini değiştirmen yeter, adı aynı kalsın.
+Her mini oyun `mini-oyunlar/` içinde bir dosyadır ve tek bir işlev dışa verir. Dosyanın içini değiştirmen yeter, adı aynı kalsın. Kız kardeşin yürüyüşü `kiz-kardes.js` içindedir; mesafe, hız ve sözleri dosyanın başındadır.
 
 | Dosya | Ne zaman açılır |
 |---|---|

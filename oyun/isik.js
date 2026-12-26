@@ -84,8 +84,11 @@ export class IsikYolu {
     return yer;
   }
 
-  guncelle(dt, oyuncu) {
+  // sonuk: mini oyunun yakın çekiminde ışık sahneyi patlatmasın
+  guncelle(dt, oyuncu, sonuk = false) {
     if (!this.yol) return;
+    this.grup.visible = !sonuk;
+    if (sonuk) { this.isik.intensity = 0; return; }
     this.zaman += dt;
     this.gidilen += (this.ilerleme(oyuncu) + ONDE - this.gidilen) * Math.min(1, 2.5 * dt);
     const [x, z] = this.nokta(this.gidilen);
