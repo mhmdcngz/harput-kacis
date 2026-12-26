@@ -50,7 +50,8 @@ const okunanlar = {}; // aynı dosya bir kez iner
 
 const oku = (ad) => (okunanlar[ad] ??= indir(varlikYolu(`modeller/${ad}.glb`)).then((veri) => yukleyici.parseAsync(veri, '')));
 const ilkler = ILK_MODELLER.filter((ad) => varlikYolu(`modeller/${ad}.glb`));
-const ilkHazir = !ekran ? Promise.resolve() : new Promise((coz) => {
+// İlk bölüm hazır olunca çözülür; giriş videosu da ancak o zaman inmeye başlar (giris.js)
+export const ilkHazir = !ekran ? Promise.resolve() : new Promise((coz) => {
   const basla = () => Promise.all(ilkler.map((ad) => oku(ad).then(() => ekran.modelIndi(ad, ilkler.length))))
     .then(() => { ekran.bitti(); coz(); })
     .catch((hata) => {
