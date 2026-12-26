@@ -109,5 +109,5 @@ export class Gedik {
 
 // Gediğin dışındaki moloz yokuşu
 export function disariY(z) {
-  return z < -7.3 ? 0 : -(z + 7.3) * 0.42;
+  return z < -7.3 ? 0 : -0.55 * Math.min(1, (z + 7.3) / 0.8) - 0.4 * Math.max(0, z + 6.6);
 }
