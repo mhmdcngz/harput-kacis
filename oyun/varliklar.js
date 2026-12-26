@@ -53,6 +53,7 @@ export function nesne(ad, [en, boy, derinlik], renk) {
   if (yol) {
     (yuklenenler[ad] ??= yukleyici.loadAsync(yol)).then((gltf) => {
       const model = iskeletliKopya(gltf.scene);
+      model.traverse((n) => { n.userData.paylasilan = true; });
       const sinir = new THREE.Box3().setFromObject(model);
       const olcu = sinir.getSize(new THREE.Vector3());
       const orta = sinir.getCenter(new THREE.Vector3());

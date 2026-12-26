@@ -7,7 +7,7 @@ LocalHost takımının game jam oyunu. Tarayıcıda oynanan, 3 bölümlük 3D ka
 
 ## Şu an ne durumda?
 
-Oyun renkli kutularla baştan sona oynanıyor: 3 bölüm, 3 anahtar, nöbetçi, 10 dakikalık süre, iki son. Mini oyunların yerinde geçici ekranlar var: **Boşluk** geçirir, **X** kaybettirir.
+Oyun baştan sona oynanıyor: 3 bölüm, 3 anahtar, nöbetçiler, 10 dakikalık süre, ışığın sonunda "Kaç / Kurtar" seçimi, iki son. Kale, şehir ve minare gerçek Harput'a bakılarak yapıldı. Mini oyunların yerinde geçici ekranlar var: **Boşluk** geçirir, **X** kaybettirir.
 
 ## Başlamadan önce (bir kez)
 

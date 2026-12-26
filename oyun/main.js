@@ -116,9 +116,9 @@ const gedik = new Gedik(sahne);
 const avluCikisi = { x0: 49.9, x1: 50.1, z0: -11.5, z1: -9.5, h: 3, saydam: true };
 engeller.push(avluCikisi);
 const YOLLAR = {
-  secim: [[22.8, -18.5], [23.6, -21.5], [23.1, -26.5], [24.7, -29]],
-  kurtar: [[22.8, -18.5], [23.6, -21.5], [23.1, -26.5], [24.7, -29], [32.4, -27], [35, -27.2], [36, -29]],
-  kac: [[24.7, -29], [23.1, -26.5], [23.6, -21.5], [24.3, -14.5], [29, -12], [44, -11.5], [50.5, -10.5]],
+  secim: [[22.8, -18.5], [23.6, -21.5], [23.1, -26.5], [23.3, -28.7], [24.7, -29.1]],
+  kurtar: [[22.8, -18.5], [23.6, -21.5], [23.1, -26.5], [23.3, -28.7], [24.7, -29.1], [32.4, -27], [35, -27.2], [36, -29]],
+  kac: [[24.7, -29.1], [23.3, -28.7], [23.1, -26.5], [23.6, -21.5], [24.3, -14.5], [29, -12], [44, -11.5], [50.5, -10.5]],
 };
 const finalGardiyanlari = [koy('nobetci', [0.6, 1.8, 0.6], 0xc0392b, 0, 0), koy('nobetci', [0.6, 1.8, 0.6], 0xc0392b, 0, 0)];
 
@@ -161,6 +161,7 @@ function dunyayiDurumaGoreKur() {
   kapilar.oda.ayarla(durum.kardesYaninda || odaKirildi);
   gedik.sifirla(durum.secim === 'kac');
   parilti.ayarla(durum.kardesYaninda);
+  isikYolu.kapat(); // ışık yolun başından yeniden başlasın
   isigiAyarla();
   kapilar.gecit.ayarla(false);
   bogusmayiGoster();
@@ -351,6 +352,7 @@ function miniBitir() {
   geriAl();
   sahne.remove(grup);
   grup.traverse((n) => {
+    if (n.userData.paylasilan) return; // sahnedeki aynı model kullanıyor
     n.geometry?.dispose();
     [n.material].flat().forEach((malzeme) => malzeme?.dispose());
   });
@@ -525,6 +527,7 @@ function kalanYazisi() {
 
 // "Kaç" sonu: gedikten dışarı, moloz yokuşundan aşağı
 function gediktenKac(dt) {
+  gedik.ilerle(dt); // moloz ve toz yerine otursun
   yuruterekGotur(oyuncu, (GEDIK.x0 + GEDIK.x1) / 2, -0.8, 2.6, dt);
   oyuncu.position.y = disariY(oyuncu.position.z);
   if (sonSahne.t < 2.6) return;

@@ -4,6 +4,7 @@ import { isin, zeminY } from './dunya.js';
 
 const ISIN_SAYISI = 36;
 const GOZ = 1.3;
+const HALKA = 7; // koni iç halkalara bölünür ki basamakların içine batmasın
 
 // Sabit yolda yürür. Görüş konisi yerde görünür ve duvarlarda kesilir.
 export class Nobetci {
@@ -14,10 +15,16 @@ export class Nobetci {
       new THREE.BufferGeometry(),
       new THREE.MeshBasicMaterial({ color: 0xff4422, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
     );
-    this.noktalar = new Float32Array((ISIN_SAYISI + 2) * 3);
-    this.koni.geometry.setAttribute('position', new THREE.BufferAttribute(this.noktalar, 3));
+    this.noktalar = new Float32Array((ISIN_SAYISI + 2) * 3); // tepe ve dış kenar; yakalama bunu kullanır
+    this.koseler = new Float32Array((ISIN_SAYISI + 1) * (HALKA + 1) * 3);
+    this.koni.geometry.setAttribute('position', new THREE.BufferAttribute(this.koseler, 3));
     const sira = [];
-    for (let i = 1; i <= ISIN_SAYISI; i++) sira.push(0, i, i + 1);
+    const s = HALKA + 1;
+    for (let i = 0; i < ISIN_SAYISI; i++) for (let j = 0; j < HALKA; j++) {
+      const a = i * s + j;
+      if (j) sira.push(a, a + 1, a + s);
+      sira.push(a + 1, a + s + 1, a + s);
+    }
     this.koni.geometry.setIndex(sira);
     this.koni.frustumCulled = false;
     sahne.add(this.govde, this.koni);
@@ -72,7 +79,14 @@ export class Nobetci {
       const uc = { x: goz.x + Math.sin(a) * this.menzil, y: GOZ, z: goz.z + Math.cos(a) * this.menzil };
       const t = isin(goz, uc);
       const x = goz.x + (uc.x - goz.x) * t, z = goz.z + (uc.z - goz.z) * t;
-      this.noktalar.set([x, zeminY(x, z) + 0.04, z], (i + 1) * 3);
+      this.noktalar.set([x, 0, z], (i + 1) * 3);
+      for (let j = 0; j <= HALKA; j++) {
+        const o = j / HALKA, kx = goz.x + (x - goz.x) * o, kz = goz.z + (z - goz.z) * o;
+        const n = (i * (HALKA + 1) + j) * 3;
+        this.koseler[n] = kx;
+        this.koseler[n + 1] = zeminY(kx, kz) + 0.06;
+        this.koseler[n + 2] = kz;
+      }
     }
     this.koni.geometry.attributes.position.needsUpdate = true;
   }
