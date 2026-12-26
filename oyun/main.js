@@ -205,6 +205,9 @@ function secimiSor() {
   arayuz.ipucu(null);
   arayuz.ileti('');
   document.exitPointerLock?.();
+  arayuz.konus(KONUSMA.secim, null, secimiAc);
+}
+function secimiAc() {
   arayuz.secimAc('Ne yapacaksın?', [
     { yazi: 'Kaç', deger: 'kac' },
     { yazi: 'Kız kardeşin burada, onu da kurtar', deger: 'kurtar' },
@@ -357,6 +360,7 @@ function miniBitir() {
   const { iptal, grup, kareler, geriAl } = mini;
   mini = null;
   iptal.abort();
+  arayuz.ileti(''); // mini oyunda başlayan söz sürmesin
   kareler.clear();
   geriAl();
   sahne.remove(grup);
@@ -385,7 +389,9 @@ const etkilesimler = [
     x: 1.2, z: 0.5, r: 1.6,
     metin: () => (!durum.anahtar1 ? 'Gardiyanın anahtarını kap' : null),
     async yap() {
-      const sonuc = await miniOyun(gardiyanAnahtari, gardiyan);
+      const oyun = miniOyun(gardiyanAnahtari, gardiyan);
+      arayuz.konus(KONUSMA.bogusma);
+      const sonuc = await oyun;
       if (sonuc === 'basarisiz') return kaybet('Gardiyan kurtuldu.');
       if (sonuc !== 'basarili') return;
       durum.anahtar1 = true;
@@ -439,6 +445,7 @@ const etkilesimler = [
       if (!durum.anahtar2) return arayuz.ileti('Kilitli. Basamakların altındaki, ışık sızan yan hücrede anahtar olabilir.');
       if (!anahtarDenendi) {
         anahtarDenendi = true;
+        arayuz.konus(KONUSMA.uymadi); // ileti bu sözden sonra gösterilir
         return arayuz.ileti(durum.anahtar3
           ? '2. anahtar uymadı. Sakla, bir yere uyuyordur. Çilingir setini kullan.'
           : '2. anahtar uymadı. Sakla, bir yere uyuyordur. Yandaki masaya bir bak.', 7);
@@ -483,7 +490,9 @@ const etkilesimler = [
     x: 116.6, z: -11, r: 1.6,
     metin: () => (!durum.kardesYaninda || kapilar.gecit.acikMi() ? null : 'Gizli geçidi 2. anahtarla aç'),
     async yap() {
-      const sonuc = await miniOyun(final, kapilar.gecit.grup);
+      const oyun = miniOyun(final, kapilar.gecit.grup), bu = oturum;
+      setTimeout(() => { if (bu === oturum && kip === 'mini') arayuz.konus(KONUSMA.baskin); }, 1200); // gardiyanlar sarnıca girerken
+      const sonuc = await oyun;
       if (sonuc === 'basarisiz') return kaybet('Gardiyanlar geçide ulaşmadan seni yakaladı.');
       if (sonuc !== 'basarili') return;
       sonSahneyiBaslat();
@@ -621,7 +630,7 @@ function bolgeleriDenetle() {
       taslar.sifirla(); // havadaki taş ve işareti donup kalmasın
       arayuz.ileti('Dikkat! Mancınık taşı geliyor!', 3);
     }
-    if (gedik.acik && z > -7.4 && x > 98 && x < 102.5) { kip = 'son'; sonSahne = { t: 0 }; tuslar.clear(); arayuz.ileti(''); return; }
+    if (gedik.acik && z > -7.4 && x > 98 && x < 102.5) { kip = 'son'; sonSahne = { t: 0 }; tuslar.clear(); arayuz.ileti(''); arayuz.konus(KONUSMA.kacis); return; }
     if (x > 74.6 && x < 76) surYarisi = true;
     else if (x < 50) surYarisi = false; // avluya döndü
     if (x > 102.6 && durum.sonGorev !== 'sarnic') {
@@ -683,7 +692,7 @@ function adim(dt) {
   if (gedik.basladi) return; // nöbetçiler ve taşlar artık karışmaz, çıkış açık
   if (nobetciBekleme !== null && !sonNobetci.etkin) {
     nobetciBekleme -= dt;
-    if (nobetciBekleme <= 0) { sonNobetci.sifirla(true); nobetciBekleme = null; }
+    if (nobetciBekleme <= 0) { sonNobetci.sifirla(true); nobetciBekleme = null; arayuz.konus(KONUSMA.sonNobetci); }
   }
   sonNobetci.ilerle(dt);
   if (sonNobetci.etkin) {
@@ -698,7 +707,8 @@ function adim(dt) {
   if (taslar.ilerle(dt, oyuncu.position)) return kaybet('Mancınık taşı isabet etti.');
   if ([sonNobetci, ...nobetciler].some((n) => n.yakaladiMi(oyuncu.position, dt))) {
     kaybet('Yakalandın.');
-  }
+    arayuz.konus(KONUSMA.yakalandi);
+  } else if (nobetciler.some((n) => n.suphelendi())) arayuz.araSoz(KONUSMA.suphe);
 }
 
 const kameraBakisi = new THREE.Vector3();

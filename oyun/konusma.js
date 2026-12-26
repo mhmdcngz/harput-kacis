@@ -12,8 +12,16 @@ const DOSYA = {
   'Abi, sen de gel!': 'kardes-sen-de-gel',
   'Arkana bakma. Koş.': 'abi-kos',
   'Bu ne?': 'gardiyan-bu-ne',
+  'Anahtarı al! Çabuk, tutamıyorum!': 'mahkum-anahtari-al',
+  'Bırak... seni öldürürüm!': 'gardiyan-birak',
+  'Oradalar! Durdurun!': 'gardiyan-oradalar',
+  'Surlara! Herkes surlara!': 'nobetci-surlara',
+  'Kim var orada?': 'nobetci-kim-var',
+  'Yakaladım seni!': 'nobetci-yakaladim',
+  'Buranın anahtarı değil bu.': 'abi-uymadi',
+  'Kardeşim... o da burada.': 'abi-kardesim',
+  'Affet beni.': 'abi-affet',
 };
-const SIDDET = 1;
 const KISIK = 0.35; // konuşma sürerken müzik, kendi düzeyinin bu kadarına iner
 
 const sesler = {};
@@ -23,7 +31,6 @@ function sesBul(soz) {
   if (!sesler[soz]) {
     const ses = (sesler[soz] = new Audio(yol));
     ses.preload = 'auto';
-    ses.volume = SIDDET;
     ses.addEventListener('ended', () => { if (calan === ses) sus(); });
   }
   return sesler[soz];
@@ -34,11 +41,12 @@ addEventListener('load', () => Object.keys(DOSYA).forEach(sesBul));
 let calan = null, baslama;
 
 // Öncekini keser, sözü çalar. Sesi yoksa false döner. gecikme: sn
-export function soyle(soz, gecikme = 0) {
+export function soyle(soz, gecikme = 0, siddet = 1) {
   sus();
   const ses = sesBul(soz);
   if (!ses || ses.error) return false;
   calan = ses;
+  ses.volume = siddet;
   muzigiAyarla(KISIK);
   baslama = setTimeout(() => {
     ses.currentTime = 0;

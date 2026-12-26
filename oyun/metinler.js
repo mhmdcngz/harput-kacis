@@ -1,9 +1,20 @@
 // Bütün konuşmalar ve son ekran yazıları burada. Kız kardeş oyuncuya her yerde "abi" der.
 // sn: ekranda kalma süresi. Konuşmalar sırayla gösterilir, üst üste binmez.
+// siddet: sesin yüksekliği (yazılmazsa 1); uzaktan gelen sesler kısık.
 const KARDES = 'Kız kardeşin';
 const BIZ = 'Sen';
+const NOBETCI = 'Nöbetçi';
 
 export const KONUSMA = {
+  bogusma: [
+    { kim: 'Mahkûm', soz: 'Anahtarı al! Çabuk, tutamıyorum!', sn: 3.6 },
+    { kim: 'Gardiyan', soz: 'Bırak... seni öldürürüm!', sn: 3 },
+  ],
+  sonNobetci: [{ kim: NOBETCI, soz: 'Surlara! Herkes surlara!', sn: 2.8, siddet: 0.55 }],
+  uymadi: [{ kim: BIZ, soz: 'Buranın anahtarı değil bu.', sn: 2.4 }],
+  secim: [{ kim: BIZ, soz: 'Kardeşim... o da burada.', sn: 2.6 }], // seçim ekranı bu bitince açılır
+  suphe: [{ kim: NOBETCI, soz: 'Kim var orada?', sn: 2 }],
+  yakalandi: [{ kim: NOBETCI, soz: 'Yakaladım seni!', sn: 1.9 }],
   kapiKirildi: [{ kim: KARDES, soz: 'Abi! Geleceğini biliyordum.', sn: 3.5 }],
   efsane: [
     { kim: KARDES, soz: 'Abi, bu kale yapılırken su yokmuş, harcına süt katmışlar. Derler ki gizli geçide giden duvar geceleri parlarmış.', sn: 8.5 },
@@ -13,6 +24,8 @@ export const KONUSMA = {
     { kim: KARDES, soz: 'Abi, sen de gel!', sn: 2.8 },
     { kim: BIZ, soz: 'Arkana bakma. Koş.', sn: 3.2 },
   ],
+  baskin: [{ kim: 'Gardiyanlar', soz: 'Oradalar! Durdurun!', sn: 2.2 }],
+  kacis: [{ kim: BIZ, soz: 'Affet beni.', sn: 2.4 }],
 };
 
 const BIR_KISI = 'O gece Harput\'tan bir kişi kaçtı.';
