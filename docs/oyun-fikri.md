@@ -58,7 +58,7 @@ Takım: LocalHost · 26 Aralık 2026
 
 ### Şifreli kilit (gardiyan odası)
 - Sıra oyun başında üç seçenekten rastgele seçilir, yakalanınca değişmez.
-- Kapının önündeki örtülü geçide girince kız kardeşimiz sırayı söyler, oyuncu aklında tutar.
+- Kapının önündeki örtülü geçide girince kız kardeşimiz sırayı söyler, oyuncu aklında tutar. Birkaç adım çekilip her yaklaşmada yeniden söyler; kilitteyken R ile yeniden dinlenir.
 - Sağ ok ya da D sağa, sol ok ya da A sola bir tık çevirir. Doğru tıkta kilit parlar ve ses çıkar.
 - **Yanlışta:** Kilit başa döner, cümle altyazı olarak yeniden çıkar.
 - **3. yanlışta:** Gardiyanlar gelir, **görevin başına** dönülür.

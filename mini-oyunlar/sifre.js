@@ -3,6 +3,7 @@
 // Kamerayı, kapıyı (hedef) ve oyuncuyu oyun verir, bitince eski hâline de oyun getirir.
 
 import { KONUSMA } from '../oyun/metinler.js';
+import { soyle, kalanSoz } from '../oyun/konusma.js';
 
 // ---------- Ayar ----------
 // 1: sağa bir tık, -1: sola bir tık. Cümleleri oyun/metinler.js'te, sıra durum.sifre'de.
@@ -52,6 +53,15 @@ export default function baslat({ kap, durum, iptal, THREE, kamera, hedef, oyuncu
     }
     function sayac() {
       al('yanlis').innerHTML = Array.from({ length: YANLIS_HAKKI }, (_, i) => `<i${i < yanlis ? ' class="dolu"' : ''}></i>`).join('');
+    }
+
+    // Cümleyi sesiyle yeniden söyletir; söz sürerken yeniden başlamaz. Kilit olduğu yerde kalır.
+    let sozBitis = -9;
+    function dinle() {
+      if (sonuc || t < sozBitis || kalanSoz() > 0) return;
+      sozBitis = t + 1; // ses başlayana kadar ikinci basış sayılmasın
+      soyle(cumle.soz);
+      yazi(`${cumle.kim}: “${cumle.soz}”`);
     }
 
     function cevir(yon) {
@@ -125,11 +135,13 @@ export default function baslat({ kap, durum, iptal, THREE, kamera, hedef, oyuncu
     }
 
     addEventListener('keydown', (olay) => {
+      if (olay.code === 'KeyR' && !olay.repeat && !olay.ctrlKey && !olay.metaKey && !olay.altKey) return dinle();
       const yon = TUSLAR[olay.code];
       if (!yon) return;
       olay.preventDefault();
       if (!olay.repeat && !olay.ctrlKey && !olay.metaKey && !olay.altKey) cevir(yon);
     }, { signal: iptal });
+    al('dinle').addEventListener('pointerdown', dinle, { signal: iptal });
     al('sol').addEventListener('pointerdown', () => cevir(-1), { signal: iptal });
     al('sag').addEventListener('pointerdown', () => cevir(1), { signal: iptal });
     iptal.addEventListener('abort', () => {
@@ -162,6 +174,7 @@ const ARAYUZ = `
     <button class="sf-sol" tabindex="-1"><b>←</b> ya da <b>A</b><br>Sola bir tık</button>
     <div>Yanlış<div class="sf-yanlis"></div></div>
     <button class="sf-sag" tabindex="-1"><b>→</b> ya da <b>D</b><br>Sağa bir tık</button>
+    <button class="sf-dinle" tabindex="-1"><b>R</b><br>Yeniden dinle</button>
   </div>
 </div>`;
 
