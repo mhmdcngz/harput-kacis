@@ -5,9 +5,15 @@ LocalHost takımının game jam oyunu. Tarayıcıda oynanan, 3 bölümlük 3D ka
 - [Oyun fikri](docs/oyun-fikri.md)
 - [İş bölümü](docs/is-bolumu.md)
 
-## Kurulum
+## Şu an ne durumda?
 
-Node.js 22 ya da üstü gerekir.
+Oyun renkli kutularla baştan sona oynanıyor: 3 bölüm, 3 anahtar, nöbetçi, 10 dakikalık süre, iki son. Mini oyunların yerinde geçici ekranlar var: **Boşluk** geçirir, **X** kaybettirir.
+
+## Başlamadan önce (bir kez)
+
+1. GitHub'dan gelen depo davetini kabul et. Depo gizli, kabul etmeden indiremezsin.
+2. [Git](https://git-scm.com) ve [Node.js](https://nodejs.org) (22 ya da üstü) kur.
+3. Terminalde sırayla çalıştır:
 
 ```
 git clone https://github.com/mhmdcngz/harput-kacis
@@ -16,9 +22,58 @@ npm install
 npm run dev
 ```
 
-Sonra Chrome'da http://localhost:5173 adresini aç. Dosyayı kaydedince sayfa kendiliğinden yenilenir.
+4. Chrome'da http://localhost:5173 adresini aç. Dosyayı kaydedince sayfa kendiliğinden yenilenir.
 
-Teslim çıktısı: `npm run build`, sonuç `dist/` klasöründe. `npm run preview` ile denenir (http://localhost:4173). `dist/` klasörü ZIP yapılınca `index.html` çift tıklayarak da açılır.
+PowerShell `npm` için "running scripts is disabled" derse aynı komutları Komut İstemi'nde (cmd) çalıştır.
+
+## Kim ne yapacak?
+
+### Mali: `mini-oyunlar/`
+
+Sıra:
+1. `kapi-kirma.js`: hareketli gösterge, yeşil aralık, 2 isabet. İlk ıskada gardiyan sesleri, ikincide `basarisiz`.
+2. `cilingir.js`: 3 deneme hakkı. Hak bitince maymuncuk kırılır, `basarisiz`.
+3. `gardiyan-anahtari.js`: demirliklerin arasından gardiyanın anahtarını alma.
+4. `final.js`: gardiyanlar saldırırken kapıyı tutma.
+
+Kız kardeşin takip etmesi, "kurtar ya da kaç" seçimi ve kısa son sahne hazır, yeniden yazma. Nasıl ekleneceği aşağıda: [Mini oyun ekleme](#mini-oyun-ekleme-mali).
+
+### Ömer: `modeller/`, `sesler/`, `gorseller/`
+
+Sıra:
+1. Karakterler: `oyuncu`, `kiz-kardes`, `nobetci`, `gardiyan`, `mahkum`
+2. `egri-minare` ve `mancinik`
+3. Kapılar, masa, kandil, anahtar, çilingir seti
+4. Ekran görselleri ve sesler
+5. Sunum
+
+Modeller oyunun içine gömülüyor, **küçük tut**: denemede üç model oyunu 10 MB'a çıkardı. KayKit karakterleri bütün silahlarıyla geliyor, gereksizleri sil. Adlar aşağıda: [Model, ses, görsel ekleme](#model-ses-görsel-ekleme-ömer).
+
+### Muhammed: `oyun/`
+
+Yürüme, kamera, nöbetçi ve süre ayarı, parçaları birleştirme, bağlantı ve ZIP.
+
+## İşini gönderme
+
+En az 30 dakikada bir, oyun açılıyorken, sırayla:
+
+```
+git add -A
+git commit -m "Ne yaptığını yaz"
+git pull --rebase
+git push
+```
+
+- Yalnız kendi klasöründe değişiklik yap. Başka yerde değişiklik gerekiyorsa sahibine söyle.
+- `--force` kullanma.
+- Başkasının işini almak için `git pull` yeter. Arkasından bir hata çıkarsa `npm install` çalıştır.
+- Çakışma (conflict) çıkarsa silme, Muhammed'e haber ver.
+
+**Yapay zekâ kullanıyorsan** ilk mesajın şu olsun: "README.md, docs/oyun-fikri.md ve docs/is-bolumu.md dosyalarını oku. Yalnız `mini-oyunlar/` klasöründe çalış." (Ömer kendi klasörlerini yazar.)
+
+## Teslim çıktısı
+
+`npm run build`, sonuç `dist/` klasöründe. `npm run preview` ile denenir (http://localhost:4173). `dist/` klasörü ZIP yapılınca `index.html` çift tıklayarak da açılır.
 
 ## Hangi klasör kimin?
 
@@ -27,8 +82,6 @@ Teslim çıktısı: `npm run build`, sonuç `dist/` klasöründe. `npm run previ
 | `oyun/` ve kökteki ayar dosyaları | Muhammed |
 | `mini-oyunlar/` | Mali |
 | `modeller/`, `sesler/`, `gorseller/` | Ömer |
-
-Göndermeden önce: commit, `git pull --rebase`, `git push`. `--force` kullanma. Açılmayan oyunu gönderme.
 
 ## Model, ses, görsel ekleme (Ömer)
 
