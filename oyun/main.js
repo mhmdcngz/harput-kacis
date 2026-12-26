@@ -29,7 +29,7 @@ import harcKilidi from '../mini-oyunlar/harc-kilidi.js';
 import { kardesTakibi } from '../mini-oyunlar/kiz-kardes.js';
 
 const KOSMA_HIZI = 4.2, YURUME_HIZI = 1.9; // Shift basılıyken yürür
-const AVLU_NOBETCISI_ILERI = 0.5; // sn
+const AVLU_NOBETCISI_ILERI = 0.5, ODA_DONUSU_ILERI = 3; // sn
 const EGILME_HIZI = 1.7, EGILME_MENZILI = 0.6; // eğilince nöbetçi bu oranda yakından görür
 const ZIPLAMA_HIZI = 3.7, YERCEKIMI = 12; // en çok 0,57 m; çarpışma iki boyutlu, duvar aşılmaz
 const GORUS_ACISI = 65;
@@ -213,7 +213,8 @@ function dunyayiDurumaGoreKur() {
   sonNobetci.bitti = gecildi('zindan-kapisi');
   nobetciler.forEach((n) => n.sifirla(true));
   // Avludaki yola biraz ileriden başlar ki dönünce hemen koşan oyuncu hep aynı yerde ona rastlamasın
-  for (let t = 0; t < AVLU_NOBETCISI_ILERI; t += 0.05) nobetciler[0].ilerle(0.05, false);
+  const ilerden = durum.sonGorev === 'oda' ? ODA_DONUSU_ILERI : AVLU_NOBETCISI_ILERI;
+  for (let t = 0; t < ilerden; t += 0.05) nobetciler[0].ilerle(0.05, false);
   taslar.sifirla();
   nobetciBekleme = null;
   sifreSoylendi = false;
