@@ -163,13 +163,14 @@ export function carpistir(konum, yaricap = 0.35) {
 }
 
 // a'dan b'ye giden çizginin ilk engele çarptığı oran (0..1); engel yoksa 1.
-export function isin(a, b) {
+// goruntu: alçak engeller görünen (alçaktaki) zemine göre ölçülür; kamera için.
+export function isin(a, b, goruntu = false) {
   let enYakin = 1;
   const d = [b.x - a.x, b.y - a.y, b.z - a.z];
   const o = [a.x, a.y, a.z];
   for (const e of engeller) {
     if (e.acik || e.saydam) continue;
-    const alt = [e.x0, -10, e.z0], ust = [e.x1, e.h, e.z1];
+    const alt = [e.x0, -10, e.z0], ust = [e.x1, goruntu && e.h < 2 ? e.h + (e.taban ??= zeminY((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2)) : e.h, e.z1];
     let t0 = 0, t1 = enYakin;
     for (let i = 0; i < 3 && t0 <= t1; i++) {
       if (Math.abs(d[i]) < 1e-9) {
