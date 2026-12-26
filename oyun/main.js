@@ -12,6 +12,7 @@ import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
 import { KONUSMA, SON } from './metinler.js';
 import { Veda } from './veda.js';
+import { girisOynat } from './giris.js';
 import { TakipKamerasi } from './kamera.js';
 import { Uyari } from './uyari.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
@@ -725,7 +726,7 @@ cizici.setAnimationLoop((simdi) => {
   while (kalan > 0) { adim(Math.min(kalan, 0.05)); kalan -= 0.05; }
   if (kip === 'oyna') {
     const e = yakinEtkilesim();
-    arayuz.ipucu(e ? `E · ${e.metin()}` : null);
+    arayuz.ipucu(e ? `E · ${e.metin()}` : document.pointerLockElement ? null : 'Fareyle bakmak için ekrana tıkla');
   }
   if (kip !== 'ekran') arayuz.ustuYaz(durum, gorevMetni());
   if (kip !== 'secim') isikYolu.guncelle(dt, oyuncu.position, !!mini);
@@ -744,7 +745,7 @@ arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
   '1122. Kız kardeşinle birlikte esir düştün. Gözünü Harput Kalesi\'nin zindanında açtın.',
   'Kale kuşatma altında. Nöbetçiler surlara koşuyor, 10 dakikan var.',
   '<b>WASD</b> koş · <b>Shift</b> yavaş yürü · <b>Fare</b> ya da <b>ok tuşları</b> bak · <b>E</b> etkileşim',
-], 'Başla', yeniOyun);
+], 'Başla', () => girisOynat().then(yeniOyun));
 
 // Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
 if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => takipKamerasi.yon, takipKamerasi, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik, engeller };
