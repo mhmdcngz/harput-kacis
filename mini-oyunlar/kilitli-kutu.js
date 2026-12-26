@@ -1,6 +1,7 @@
 // Kilitli kutu: çilingir seti, nöbetçi masasındaki üç haneli kilitli kutudadır. Şifre, masanın arkasındaki
 // duvara eski bir mahkûmun kazıdığı denemelerden çıkarılır. Yanlışta kilit takırdar, yakalanma yoktur.
-// Süre işlemeye devam eder; takılana sırayla ipucu verilir. Esc kutuyu bırakır ('vazgec').
+// Süre işlemeye devam eder; Kolay'da takılana sırayla ipucu verilir, Zor'da verilmez. Esc kutuyu bırakır ('vazgec').
+import { durum, ipucuMetni } from '../oyun/durum.js';
 
 // Kutu oyunda var mı? false: set eskisi gibi masanın üstünde, kandilin arkasında durur.
 export const KILITLI_KUTU = true;
@@ -77,13 +78,14 @@ export default function baslat({ kap, iptal, THREE, kamera, hedef, oyuncu, herKa
         ses.acildi();
       } else {
         yanlisAni = t;
-        yazi('Kilit takırdadı, açılmadı. Duvardaki dört satıra da uymalı.', '#ffb08f');
+        yazi(ipucuMetni('Kilit takırdadı, açılmadı. Duvardaki dört satıra da uymalı.', 'Kilit takırdadı, açılmadı.'), '#ffb08f');
         ses.yanlis();
       }
     }
     // Yanlış uyarısı bir süre görünür, sonra yerini ipucuna bırakır
     function ipucuYaz() {
       if (t - yanlisAni < 3) return;
+      if (durum.zor) return yazi('');
       yazi(kayit.acilan ? `İpucu: şifre ${SIFRE.slice(0, kayit.acilan).join('-')} ile başlıyor.`
         : kayit.sure >= IPUCU ? 'İpucu: 5 başta olsaydı son satır tutar mıydı?'
           : 'Bir mahkûm şifreyi denemiş, sonuçları duvara kazımış.', kayit.sure >= IPUCU ? '#ffd98a' : '');
@@ -117,7 +119,7 @@ export default function baslat({ kap, iptal, THREE, kamera, hedef, oyuncu, herKa
       t += dt;
       if (acildi === null) {
         kayit.sure += dt;
-        while (kayit.acilan < HANELER.length && kayit.sure >= HANELER[kayit.acilan]) {
+        while (!durum.zor && kayit.acilan < HANELER.length && kayit.sure >= HANELER[kayit.acilan]) {
           sayi[kayit.acilan] = SIFRE[kayit.acilan];
           donme[kayit.acilan] = t;
           kayit.acilan++;

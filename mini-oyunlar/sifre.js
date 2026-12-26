@@ -3,6 +3,7 @@
 // Kamerayı, kapıyı (hedef) ve oyuncuyu oyun verir, bitince eski hâline de oyun getirir.
 
 import { KONUSMA } from '../oyun/metinler.js';
+import { ipucuMetni } from '../oyun/durum.js';
 import { soyle, kalanSoz } from '../oyun/konusma.js';
 
 // ---------- Ayar ----------
@@ -152,7 +153,7 @@ export default function baslat({ kap, durum, iptal, THREE, kamera, hedef, oyuncu
     }, { once: true });
 
     sayac();
-    yazi('Kız kardeşinin söylediği sırayla çevir.');
+    yazi(ipucuMetni('Kız kardeşinin söylediği sırayla çevir.'));
     herKare(ilerle);
   });
 }

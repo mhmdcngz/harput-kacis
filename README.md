@@ -123,7 +123,7 @@ Ad listesi:
 
 Ekranların arka planı (`gorseller/`, png, jpg ya da webp): `baslangic`, `son-feda`, `son-kacis`, `kaybetme`.
 
-`gorseller/giris.mp4`: başlangıç videosu, H.264 mp4, en çok 1280x720, en çok 60 saniye ve 6 MB; "Başla"ya basınca sesli oynar, geçilebilir. Dosya yoksa, inmezse ya da takılırsa oyun doğrudan başlar. `gorseller/giris.vtt` altyazısıdır (isteğe bağlı).
+`gorseller/giris.mp4`: başlangıç videosu, H.264 mp4, en çok 1280x720, en çok 60 saniye ve 6 MB; "Kolay" ya da "Zor" seçilince sesli oynar, geçilebilir. Dosya yoksa, inmezse ya da takılırsa oyun doğrudan başlar. `gorseller/giris.vtt` altyazısıdır (isteğe bağlı).
 
 Oyunun kendiliğinden çaldığı sesler (`sesler/`, mp3, ogg ya da wav): `muzik` (döngü), `mancinik`, `kapi`, `anahtar`, `ayak-sesi`, `yakalandi`. Dosya yoksa ses çıkmaz.
 
