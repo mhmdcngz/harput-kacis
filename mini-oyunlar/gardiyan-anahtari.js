@@ -37,7 +37,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
 
     function cek() {
       if (sonuc) return;
-      if (!basladi) { basladi = true; yazi('Çek!'); }
+      if (!basladi) { basladi = true; yazi('Çek! E\'ye basmaya devam et.'); }
       yol = Math.min(1, yol + CEKIS);
       sahne.cek();
       ses.sakirti();
@@ -53,11 +53,11 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
         evre = 'uyari'; evreKalan = UYARI;
       } else if (evre === 'uyari') {
         evre = 'cirpinma'; evreKalan = CIRPINMA;
-        yazi('Gardiyan çırpınıyor, bırakma!', '#ff9b7a');
+        yazi('Gardiyan çırpınıyor, daha hızlı bas!', '#ff9b7a');
         ses.homurtu();
       } else {
         evre = 'sakin'; evreKalan = rastgeleSakin();
-        yazi('Çek!');
+        yazi('Çek! E\'ye basmaya devam et.');
       }
     }
 

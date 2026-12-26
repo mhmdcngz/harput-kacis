@@ -182,7 +182,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
       if (t > GARDIYAN_GIRIS) {
         if (!gardiyanlar[0].n.visible) {
           ses.bagir();
-          if (asama === 'cevir') yazi('Gardiyanlar geliyor! Anahtarı çevir!', '#ffd98a');
+          if (asama === 'cevir') yazi('Gardiyanlar geliyor! E\'yi bırakma!', '#ffd98a');
         }
         for (const { n, yol } of gardiyanlar) {
           n.visible = true;
@@ -205,7 +205,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     addEventListener('blur', () => { basili = false; }, { signal: iptal });
     iptal.addEventListener('abort', () => ses.kapat(), { once: true });
 
-    yazi('2. anahtar uydu ama kilit paslı!');
+    yazi('2. anahtar uydu ama kilit paslı! E\'ye basılı tut.');
     al('alt').classList.add('acik');
     herKare(ilerle);
   });

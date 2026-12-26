@@ -339,6 +339,7 @@ export default function baslat({ kap, durum: ortak, iptal, ...ayar }) {
 
     // Doğru açı, telin başlangıç yerine (0) denk gelmesin
     const hedef = s.aci ?? (Math.random() < .5 ? -1 : 1) * (15 + Math.random() * (SINIR - 18));
+    let takildi = false;             // tel zorlanırken ipucu bir kez yazılır
     let hak = s.hak, dayanma = 1;    // dayanma: 1 sağlam, 0 kırık
     let aci = 0, istenen = 0, donus = 0;
     let cevir = null;                // basılı tutulan tuşun kodu
@@ -428,12 +429,13 @@ export default function baslat({ kap, durum: ortak, iptal, ...ayar }) {
         if (donus >= 1) { ses.cal('ac'); sonlandir('basarili', 'Kilit açıldı.', 900); return; }
         if (donus >= enCok) {
           const once = dayanma;
+          if (!takildi) { takildi = true; yaz(donus > .7 ? 'Çok yaklaştın! A\'yı bırak, teli azıcık oynat.' : 'Takıldı! A\'yı bırak, teli başka yöne çevirip yine dene.'); }
           dayanma -= dt / s.dayanma; zorlaT = 1;
           if (Math.floor(once * 12) !== Math.floor(dayanma * 12)) ses.cal('zorla');
           if (dayanma <= 0) kir();
         }
       } else {
-        donus = Math.max(0, donus - dt * 3.2); sonDon = donus;
+        donus = Math.max(0, donus - dt * 3.2); sonDon = donus; takildi = false;
       }
     }
 
