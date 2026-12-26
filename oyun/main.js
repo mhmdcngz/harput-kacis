@@ -187,7 +187,7 @@ function dikDur() {
 
 function dunyayiDurumaGoreKur() {
   dikDur();
-  const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 74.8, z: -8.9, yon: DOGU, kardes: [74.8, -8.2] } : GOREVLER[durum.sonGorev];
+  const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 74.8, z: -8.4, yon: DOGU, kardes: [74.8, -9.2] } : GOREVLER[durum.sonGorev];
   oyuncu.position.set(g.x, zeminY(g.x, g.z), g.z);
   oyuncu.rotation.set(0, g.yon, 0);
   kardes.rotation.set(0, g.yon, 0);
