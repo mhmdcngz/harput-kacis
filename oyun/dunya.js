@@ -76,8 +76,8 @@ export function dunyaKur(sahne) {
   duvar('z', 50, -30, -6, [[-11.5, -9.5]], 3, sur);
   duvar('z', 33, -35, -30, [], 3, sur); duvar('z', 39, -35, -30, [], 3, sur); duvar('x', -35, 33, 39, [], 3, korkuluk);
   duvar('z', 26, -21, -16, [], 2.4, yikik); // girişte siper
-  engel(33, -18.4, 42, -17.6, 2.4, yikik); // ortadaki yıkık yapı
-  engel(37, -22, 37.8, -18.4, 1.9, yikik); engel(37, -17.6, 37.8, -14, 1.6, yikik);
+  engel(33, -18.4, 42, -17.6, 2.4, yikik); // ortadaki yıkık yapı; kuzey kolu arkasındaki meşaleyi gizler
+  engel(37, -22, 37.8, -18.4, 2.4, yikik); engel(37, -17.6, 37.8, -14, 1.6, yikik);
   engel(33.3, -29.2, 34.3, -27.9, 1.5, dis.ficilar); // odanın önündeki fıçılar
   engel(39, -29.2, 41.6, -27.9, 1.5, dis.araba);
   engel(46.9, -16.2, 48.6, -14.6, 1.5, dis.araba); // surlara yakın araba

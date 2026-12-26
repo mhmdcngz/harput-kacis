@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { durum, durumuSifirla, TOPLAM_SURE } from './durum.js';
 import { nesne, canlandir, sesCal, sesleriDurdur } from './varliklar.js';
 import { dunyaKur, kapiKur, carpistir, isin, bosMu, zeminY, engeller } from './dunya.js';
-import { IsikYolu } from './isik.js';
+import { IsikYolu, YOLLAR, SECIM_YERI } from './isik.js';
 import { Parilti } from './parilti.js';
 import { Gedik, GEDIK, disariY } from './gedik.js';
 import { Nobetci } from './nobetci.js';
@@ -107,7 +107,7 @@ const cilingirNesnesi = koy('cilingir-seti', [0.35, 0.1, 0.2], 0xc8d0d8, 20.2, -
 
 const sonNobetci = new Nobetci(sahne, { yol: [[-7.4, -1.5], [20.5, -1.5], [20.5, -18.5], [24, -18.5]], hiz: 5.5, dongu: false, menzil: 8 });
 const nobetciler = [
-  new Nobetci(sahne, { yol: [[45, -10], [30, -10], [30, -26], [45, -26]], hiz: 2.1, dongu: true, menzil: 8 }), // avlu
+  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [43, -10], [45, -27], [39, -27], [39.1, -27.4], [45, -27], [43, -10]], hiz: 2.1, dongu: true, menzil: 8 }), // avlu: doğu yarısında gidip gelir, ışığın yoluna girmez, kapıdan sura çıkanı görmez
   new Nobetci(sahne, { yol: [[55, -8.5], [55, -13.3], [72, -13.3], [72, -8.5]], hiz: 1.9, dongu: true }), // surların batısı
   new Nobetci(sahne, { yol: [[80, -13.3], [80, -8.5], [98.5, -8.5], [98.5, -13.3]], hiz: 1.9, dongu: true }), // surların doğusu
 ];
@@ -122,11 +122,6 @@ const gedik = new Gedik(sahne);
 // Seçim yapılmadan, kurtarma yolunda da kız kardeş alınmadan avludan çıkılmaz (görünmez engel)
 const avluCikisi = { x0: 49.9, x1: 50.1, z0: -11.5, z1: -9.5, h: 3, saydam: true };
 engeller.push(avluCikisi);
-const YOLLAR = {
-  secim: [[22.8, -18.5], [23.6, -21.5], [23.1, -26.5], [23.3, -28.7], [24.7, -29.1]],
-  kurtar: [[22.8, -18.5], [23.6, -21.5], [23.1, -26.5], [23.3, -28.7], [24.7, -29.1], [32.4, -27], [35, -27.2], [36, -29]],
-  kac: [[24.7, -29.1], [23.3, -28.7], [23.1, -26.5], [23.6, -21.5], [24.3, -14.5], [29, -12], [44, -11.5], [50.5, -10.5]],
-};
 const finalGardiyanlari = [koy('nobetci', [0.6, 1.8, 0.6], 0xc0392b, 0, 0), koy('nobetci', [0.6, 1.8, 0.6], 0xc0392b, 0, 0)];
 
 // ---------- Görev noktaları (sonGorev) ----------
@@ -199,7 +194,7 @@ function dunyayiDurumaGoreKur() {
 function isigiAyarla() {
   avluCikisi.acik = durum.secim === 'kac' || durum.kardesYaninda;
   const yol = !gecildi('avlu') || durum.kardesYaninda || gecildi('surlar') ? null : YOLLAR[durum.secim ?? 'secim'];
-  if (yol) isikYolu.ac(yol, zeminY);
+  if (yol) isikYolu.ac(yol, oyuncu.position);
   else isikYolu.kapat();
 }
 
@@ -455,7 +450,7 @@ const etkilesimler = [
       sesCal('kapi');
       gorevKaydet('avlu');
       isigiAyarla();
-      arayuz.ileti('Kapı açıldı! İleride bir ışık süzülüyor. Takip et, ama avludaki nöbetçiye görünme.', 7);
+      arayuz.ileti('Kapı açıldı! Karşı duvara bir meşalenin ışığı vuruyor, biri önden gidiyor. Işığı takip et, nöbetçiye görünme.', 7);
     },
   },
   {
@@ -610,7 +605,7 @@ function bolgeleriDenetle() {
     sesCal('ayak-sesi');
   }
   if (gecildi('avlu')) {
-    if (!durum.secim && (Math.hypot(x - 24.7, z + 29) < 1.8 || Math.hypot(x - 36, z + 29.5) < 3 || (x > 46.5 && x < 50 && z > -13.5))) return secimiSor();
+    if (!durum.secim && (Math.hypot(x - SECIM_YERI.x, z - SECIM_YERI.z) < SECIM_YERI.r || Math.hypot(x - 36, z + 29.5) < 3 || (x > 46.5 && x < 50 && z > -13.5))) return secimiSor();
     if (durum.secim === 'kurtar' && !durum.kardesYaninda && x > 48.6 && x < 50 && z > -12 && z < -9) arayuz.ileti('Kız kardeşini bırakıp gidemezsin.', 2);
     if (durum.secim === 'kac' && !gedik.basladi && x > 97.2 && x < 102) {
       gedik.baslat();
@@ -753,4 +748,4 @@ arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
 ], 'Başla', () => girisOynat().then(yeniOyun));
 
 // Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
-if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => takipKamerasi.yon, takipKamerasi, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik, engeller };
+if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => takipKamerasi.yon, takipKamerasi, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik, engeller, isikYolu, isigiAyarla };
