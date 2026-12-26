@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { nesne } from './varliklar.js';
 import { RENK } from './doku.js';
+import { tavanlar } from './dunya.js';
 
 const AHSAP = 0x7a5230, KOYU = 0x54361f, DEMIR = 0x3a3d44, BEZ = 0xc4b08a, AL = 0x8a2f26, SAMAN = 0xb59a55, YANIK = 0x2b2420;
 const rast = (a, b = 0, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -34,7 +35,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   };
   // Moloz: ortası yüksek taş yığını, yanlarına saçılan parçalar
   function moloz(x0, z0, x1, z1, h, adet, tohum) {
-    engel(x0, z0, x1, z1, h);
+    const kutu = engel(x0, z0, x1, z1, h);
     const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, rx = (x1 - x0) / 2, rz = (z1 - z0) / 2;
     for (let i = 0; i < adet; i++) {
       const a = rast(tohum, i) * 6.283, k = Math.sqrt(rast(i, tohum, 1)), yuk = h * (1 - k) * (0.4 + 0.6 * rast(i, 5, tohum));
@@ -42,6 +43,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
     }
     const g = new THREE.ConeGeometry(1, h * 0.85, 9, 2); g.scale(rx * 1.05, 1, rz * 1.05); g.translate(mx, h * 0.4, mz);
     toprak.geo(g, 0xa58a62, (x, y, z) => 0.7 + 0.35 * rast(+x.toFixed(2), +z.toFixed(2)));
+    return kutu;
   }
   function gulle(x, y, z, r) {
     const g = new THREE.IcosahedronGeometry(r, 1); g.rotateX(x * 3); g.translate(x, y, z);
@@ -49,7 +51,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   }
   // Sırtlı çadır; sirt: 'x' ya da 'z', onu: açık ucun yönü (-1 / 1)
   function cadir(x0, z0, x1, z1, h, sirt, onu, serit) {
-    engel(x0 + 0.15, z0 + 0.15, x1 - 0.15, z1 - 0.15, h * 0.8);
+    engel(x0 + 0.15, z0 + 0.15, x1 - 0.15, z1 - 0.15, h * 0.8).kameraH = h;
     const boy = sirt === 'x' ? x1 - x0 : z1 - z0, en = sirt === 'x' ? z1 - z0 : x1 - x0;
     const n = (u, v, y) => (sirt === 'x' ? [(x0 + x1) / 2 + u, y, (z0 + z1) / 2 + v] : [(x0 + x1) / 2 + v, y, (z0 + z1) / 2 + u]);
     const PARCA = 6;
@@ -137,7 +139,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   }
 
   // ---------- Demirci ocağı (kuzeybatı köşe) ----------
-  engel(22.9, -29.8, 25, -28.2, 1.4);
+  engel(22.9, -29.8, 25, -28.2, 1.4).kameraH = 3.7; // bacası
   tas.kutu(22.9, 0, -29.8, 25, 0.8, -28.2, RENK.surKoyu, (x, y, z) => 0.6 + 0.3 * rast(+x.toFixed(1), +y.toFixed(1), +z.toFixed(1)), 0.5, 0.05);
   for (const [a, b] of [[22.9, 23.15], [24.75, 25]]) tas.kutu(a, 0.8, -29.8, b, 1.5, -28.6, RENK.surKoyu, 0.7);
   tas.kutu(22.9, 1.5, -29.85, 25, 1.75, -28.4, RENK.surKoyu, 0.6);
@@ -157,6 +159,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   engel(22.3, -27.6, 22.85, -26.4, 0.55);
   e.kutu(22.3, 0, -27.6, 22.85, 0.5, -26.4, AHSAP, 0.7); e.kutu(22.36, 0.44, -27.54, 22.79, 0.51, -26.46, 0x1f4a58);
   tente(22.35, -29.7, 26.6, -26.2, 2.75, 2.3, AL);
+  tavanlar.push({ x0: 22.35, x1: 26.6, z0: -29.7, z1: -26.2, y: 2.08 });
   leke(24.2, -27.6, 1.5, 0x4a3b2e, 3);
   const masa = nesne('masa', [1.4, 0.8, 0.7], AHSAP); masa.position.set(27.4, 0, -29.35); sahne.add(masa);
   engel(26.7, -29.7, 28.1, -29, 0.8);
@@ -169,6 +172,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   {
     const x = 30.4, z = -27.7;
     engel(x - 0.8, z - 0.8, x + 0.8, z + 0.8, 0.8);
+    tavanlar.push({ x0: x - 1.1, x1: x + 1.1, z0: z - 0.75, z1: z + 0.75, y: 1.68 }); // çatısı ve çıkrığı
     for (let i = 0; i < 14; i++) for (let k = 0; k < 3; k++) {
       const a = ((i + (k % 2) / 2) / 14) * 6.283, g = new THREE.BoxGeometry(0.22, 0.25, 0.36);
       g.rotateY(-a); g.translate(x + Math.cos(a) * 0.75, 0.13 + k * 0.255, z + Math.sin(a) * 0.75); tas.geo(g, RENK.sur, 0.7 + 0.35 * rast(i, k));
@@ -189,7 +193,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   // ---------- Güneybatı: askerlerin çadırları ve ocak ateşi ----------
   cadir(22.7, -12.4, 25.7, -8.6, 2.4, 'z', -1);
   cadir(28.6, -11.4, 31.8, -7.4, 2.4, 'z', -1, 0x4d6260);
-  engel(26.9, -13.8, 27.7, -13, 0.5);
+  engel(26.9, -13.8, 27.7, -13, 0.5).kameraH = 1.2; // kazanı
   for (let i = 0; i < 9; i++) tasParca(27.3 + Math.cos(i * 0.7) * 0.5, 0.08, -13.4 + Math.sin(i * 0.7) * 0.5, 0.17, i + 700, 0x7d7468);
   for (let i = 0; i < 5; i++) direk([27.3 + Math.cos(i * 1.26) * 0.42, 0.06, -13.4 + Math.sin(i * 1.26) * 0.42], [27.3 + Math.cos(i * 1.26 + 3) * 0.08, 0.32, -13.4], 0.05, YANIK);
   for (const s of [-1, 1]) direk([27.3 + s * 0.75, 0, -13.4], [27.3 + s * 0.7, 1.15, -13.4], 0.03, KOYU);
@@ -197,19 +201,19 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   e.silindir(27.3, 0.6, -13.4, 0.13, 0.2, 0.26, 10, DEMIR);
   leke(27.3, -13.4, 1.1, 0x3b3028, 5);
   for (const [x, z, r] of [[25.9, -14.2, 0.4], [28.5, -14.2, 1.2]]) { const g = new THREE.CylinderGeometry(0.15, 0.17, 1.1, 8); g.rotateZ(Math.PI / 2); g.rotateY(r); g.translate(x, 0.16, z); e.geo(g, KOYU, 1.1); }
-  mizraklik(22.8, -14.6, 1.8); engel(22.7, -14.8, 24.7, -14.1, 1.2);
+  mizraklik(22.8, -14.6, 1.8); engel(22.7, -14.8, 24.7, -14.1, 1.2).kameraH = 2.3;
   sancak(26.3, -15.4, 0, 3.6, 0.8, -0.6);
 
   // ---------- Mancınık taşının yıktığı sur (güney) ----------
   for (const [a, b, h] of [[36, 36.8, 2.5], [36.8, 37.6, 1.75], [37.6, 38.7, 1.35], [38.7, 39.5, 2.05], [39.5, 40.3, 2.6]]) tas.kutu(a, -0.05, -6.15, b, h, -5.85, RENK.sur, (x, y) => 0.75 + 0.3 * rast(+x.toFixed(1), +y.toFixed(1)), 0.6, 0.06);
-  moloz(36, -8.3, 40.6, -6.15, 1.1, 70, 1);
+  moloz(36, -8.3, 40.6, -6.15, 1.1, 70, 1).kameraH = 1.8; // üstündeki gülleyle
   gulle(38.3, 1.15, -7.3, 0.62);
   for (let i = 0; i < 26; i++) tasParca(34.8 + 7 * rast(i, 21), 0.06, -9.2 + 2.4 * rast(i, 22), 0.07 + 0.1 * rast(i, 23), i + 300);
   leke(38.2, -8.6, 1.6, 0x5a4a38, 8);
   for (const [x, z, a] of [[41.4, -7.2, 0.3], [41.8, -7, 1.6], [41.6, -7.5, 2.4]]) { const g = new THREE.BoxGeometry(1.3, 0.12, 0.16); g.rotateY(a); g.rotateZ(0.12); g.translate(x, 0.16, z); e.geo(g, YANIK, 1.1); }
   engel(41, -7.8, 42.2, -6.3, 0.5);
   // Ortadaki yıkık yapının dibi ve içine düşmüş taş
-  moloz(38.4, -17.5, 41.2, -16.1, 0.85, 34, 2);
+  moloz(38.4, -17.5, 41.2, -16.1, 0.85, 34, 2).kameraH = 1.3;
   gulle(39.9, 0.75, -16.7, 0.5);
   moloz(33.2, -17.4, 35, -16.3, 0.7, 22, 3);
   for (let i = 0; i < 14; i++) tasParca(26.4 + 1.1 * rast(i, 31), 0.07, -22 + 0.8 * rast(i, 32), 0.05 + 0.07 * rast(i, 33), i + 400);
@@ -240,7 +244,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   engel(48.5, -7.5, 49.3, -6.7, 1); // mangal
   for (let i = 0; i < 3; i++) direk([48.9 + Math.cos(i * 2.1) * 0.32, 0, -7.1 + Math.sin(i * 2.1) * 0.32], [48.9 + Math.cos(i * 2.1) * 0.16, 0.8, -7.1 + Math.sin(i * 2.1) * 0.16], 0.025, DEMIR);
   e.silindir(48.9, 0.74, -7.1, 0.16, 0.34, 0.22, 10, DEMIR, 1.2);
-  engel(43.9, -29.75, 46.1, -29, 1.2); mizraklik(44, -29.55, 2);
+  engel(43.9, -29.75, 46.1, -29, 1.2).kameraH = 2.3; mizraklik(44, -29.55, 2);
 
   // Sur başlarındaki sancaklar
   for (const [x, z, a, b, r] of [[29.5, -30, 0.9, 0.3], [43, -30, 0.9, 0.3, 0x4d6260], [50, -12.2, 0.4, -0.9], [50, -8.8, 0.4, -0.9], [33.4, -6, 0.9, -0.3], [22.1, -23, 0.9, -0.3]]) sancak(x, z, 2.9, 1.9, a, b, r);

@@ -2,19 +2,28 @@
 // hücre -> koridor (köşeden kuzeye döner) -> avlu (kuzeyinde gardiyan odası) -> surlar -> sarnıç
 import * as THREE from 'three';
 import { avluKur } from './avlu.js';
+import { ortuluGecitKur, GECIT, SIFRELI_KAPI } from './ortulu-gecit.js';
 import { nesne } from './varliklar.js';
 import { RENK } from './doku.js';
-import { disMekan, zindanKur, sarnicKur, zeminY, HAVUZ, KUCUK_HAVUZLAR } from './ic-mekan.js';
+import { disMekan, zindanKur, sarnicKur, zeminY, HAVUZ, KUCUK_HAVUZLAR, MESALELER } from './ic-mekan.js';
 
 // Yalnız görüntü için zemin yüksekliği (basamaklar). Çarpışma ve görüş iki boyutludur.
 export { zeminY };
 
-export const engeller = []; // { x0, x1, z0, z1, h, saydam?, acik? }
+export const engeller = []; // { x0, x1, z0, z1, h, saydam?, acik?, kameraH? } kameraH: kamera için boyu (yoksa h)
+export const kameraEngelleri = []; // yalnız kameranın içinden geçemediği kutular; oyuncu ve nöbetçi için yoktur
+// Kameranın altında kalması gereken yerler: { x0, x1, z0, z1, y } y: tavanın altı. oda: içinde aşağı bakış da sınırlanır
+export const tavanlar = [];
 const KALINLIK = 0.3;
 // 1,2 m'lik kapı ve hücre geçişleri: x, z, duvar z boyunca mı
 const GECITLER = [
   [0, 0], [7, 0], [14, 0], [11, -3], [19, -12, true], [19, -6.5, true], [22, -18.5, true], [36, -30], [117, -11, true],
 ].map(([x, z, dikey = false]) => ({ x, z, dikey }));
+for (const { x, z, dikey } of GECITLER) { // kapı üstleri
+  const [en, boy] = dikey ? [0.15, 0.6] : [0.6, 0.15];
+  tavanlar.push({ x0: x - en, x1: x + en, z0: z - boy, z1: z + boy, y: zeminY(x, z) + 2.2 });
+}
+tavanlar.push({ x0: 33, x1: 39, z0: -35, z1: -30, y: 2.76, oda: true }, { x0: 101.7, x1: 102.15, z0: -9.5, z1: -7.5, y: 2.6 }); // gardiyan odası, sarnıç girişi
 const GEDIK = [99.2, 101.4]; // güney korkuluğundaki boşluk; içini gedik.js doldurur
 
 export function dunyaKur(sahne) {
@@ -25,7 +34,9 @@ export function dunyaKur(sahne) {
   function engel(x0, z0, x1, z1, h, ciz) {
     if (x1 - x0 < 0.01 || z1 - z0 < 0.01) return;
     ciz?.(x0, z0, x1, z1, h);
-    engeller.push({ x0, x1, z0, z1, h });
+    const e = { x0, x1, z0, z1, h };
+    engeller.push(e);
+    return e;
   }
   function duvar(eksen, sabit, bas, son, bosluklar = [], h = 3, ciz = undefined, kapiUstu = undefined) {
     const k = KALINLIK / 2;
@@ -65,7 +76,7 @@ export function dunyaKur(sahne) {
   duvar('z', -8, -4.5, 1.5, [[-2.85, -0.15]]);
   for (const [x, z, r] of KUCUK_HAVUZLAR) yuvarlak(x, z, r, 0.28);
   // Oyuncunun hücresindeki demirlik
-  engeller.push({ x0: 0.6, x1: 2, z0: -0.05, z1: 0.05, h: 3, saydam: true });
+  engeller.push({ x0: 0.6, x1: 2, z0: -0.05, z1: 0.05, h: 3, saydam: true, kameraH: 3 });
   // Yan hücreler: ikisi güneyde, biri kuzeyde, ikisi ikinci kolda (dipteki 2. anahtarı saklar)
   hucre(5, 0, 9, 4, 'kuzey'); engel(8, 3, 8.6, 3.6, 0.8);
   hucre(12, 0, 16, 4, 'kuzey'); engel(12.4, 2.6, 13.4, 3.6, 0.5);
@@ -74,6 +85,7 @@ export function dunyaKur(sahne) {
   hucre(15, -14, 19, -10, 'dogu'); engel(15.3, -13.7, 15.9, -13.1, 0.8);
   engeller.push({ x0: 19.5, x1: 20.9, z0: -19.7, z1: -19, h: 0.8 }); // nöbetçi masası
   zindanKur(sahne);
+  for (const { x, z } of MESALELER) kameraEngelleri.push({ x0: x - 0.1, x1: x + 0.1, z0: z - 0.1, z1: z + 0.1, h: 3 });
 
   // ---------- Bölüm 2: Avlu ve gardiyan odası ----------
   engel(21.85, -6.15, 50.15, -5.85, 3); // 36-40 arası yıkık, onu avlu.js çizer
@@ -83,12 +95,15 @@ export function dunyaKur(sahne) {
   duvar('z', 33, -35, -30, [], 3, sur); duvar('z', 39, -35, -30, [], 3, sur); duvar('x', -35, 33, 39, [], 3, korkuluk);
   duvar('z', 26, -21, -16, [], 2.4, yikik); // girişte siper
   engel(33, -18.4, 42, -17.6, 2.4, yikik); // ortadaki yıkık yapı; kuzey kolu arkasındaki meşaleyi gizler
-  engel(37, -22, 37.8, -18.4, 2.4, yikik); engel(37, -17.6, 37.8, -14, 1.6, yikik);
+  engel(37, -22, 37.8, -18.4, 2.4, yikik); engel(37, -17.6, 37.8, -14, 1.6, yikik).kameraH = 1.85;
   engel(33.3, -29.2, 34.3, -27.9, 1.5, dis.ficilar); // odanın önündeki fıçılar
   engel(39, -29.2, 41.6, -27.9, 1.5, dis.araba);
   engel(46.9, -16.2, 48.6, -14.6, 1.5, dis.araba); // surlara yakın araba
   engel(26.2, -8.2, 27.6, -6.8, 1.4, dis.ficilar);
   engel(40.6, -14.4, 41.8, -13.2, 1.5, dis.sandiklar);
+
+  ortuluGecitKur(sahne, engel); // gardiyan odasının önü
+  if (SIFRELI_KAPI) tavanlar.push({ x0: GECIT.x - GECIT.yari - 0.4, x1: GECIT.x + GECIT.yari + 0.4, z0: GECIT.z0, z1: GECIT.z1, y: GECIT.tavan + 0.25, oda: true });
 
   const avlu = avluKur(sahne, engel, dis.yiginlar);
 
@@ -104,7 +119,7 @@ export function dunyaKur(sahne) {
   engel(57, -12.1, 63, -9.9, 2.4, sur); engel(65, -12.1, 71, -9.9, 2.4, sur);
   // İki nöbetçinin arasındaki güvenli cep
   duvar('z', 74.3, -9.5, -7.5, [], 2.4, sur);
-  duvar('z', 76, -14.5, -9.5, [], 2.4, sur);
+  duvar('z', 76, -14.5, -9, [], 2.4, sur); // cebin ortası iki nöbetçinin de görüşü dışında kalacak kadar uzun
   engel(82, -12.1, 88, -9.9, 2.4, sur); engel(90, -12.1, 96, -9.9, 2.4, sur);
   dis.bitir(sahne);
 
@@ -138,6 +153,10 @@ export function kapiKur(sahne, ad, x, z, dikey, renk, yon = 1) {
     ? { x0: x - 0.1, x1: x + 0.1, z0: z - 0.6, z1: z + 0.6, h: 2.2 }
     : { x0: x - 0.6, x1: x + 0.6, z0: z - 0.1, z1: z + 0.1, h: 2.2 };
   engeller.push(e);
+  // Açık kanat duvara dik durur; kamera içinden geçmesin
+  const kanatYeri = dikey ? { x0: Math.min(x, x - yon * 1.2), x1: Math.max(x, x - yon * 1.2), z0: z + 0.5, z1: z + 0.7 }
+    : { x0: x - 0.7, x1: x - 0.5, z0: Math.min(z, z - yon * 1.2), z1: Math.max(z, z - yon * 1.2) };
+  kameraEngelleri.push({ ...kanatYeri, h: 2.2, get acik() { return !e.acik; } });
   const aci = (acik) => kapaliAci + (acik ? yon * Math.PI / 2.1 : 0);
   let kilitsiz = false; // bir kez açıldı, artık oyuncu açıp kapatabilir
   let bekle = 0; // art arda basılan E kapıyı hemen geri çevirmesin (sn)
@@ -213,14 +232,16 @@ export function carpistir(konum, yaricap = 0.35) {
 }
 
 // a'dan b'ye giden çizginin ilk engele çarptığı oran (0..1); engel yoksa 1.
-// goruntu: alçak engeller görünen (alçaktaki) zemine göre ölçülür; kamera için.
-export function isin(a, b, goruntu = false) {
+// goruntu: kamera için. Alçak engeller görünen (alçaktaki) zemine göre ölçülür, yüksek duvarların üstünden aşılmaz.
+const d = [0, 0, 0], o = [0, 0, 0], alt = [0, -10, 0], ust = [0, 0, 0]; // karede yüzlerce kez çağrılır, yeniden kurulmasın
+export function isin(a, b, goruntu = false, kutular = engeller) {
   let enYakin = 1;
-  const d = [b.x - a.x, b.y - a.y, b.z - a.z];
-  const o = [a.x, a.y, a.z];
-  for (const e of engeller) {
-    if (e.acik || e.saydam) continue;
-    const alt = [e.x0, -10, e.z0], ust = [e.x1, goruntu && e.kameraH ? e.kameraH : goruntu && e.h < 2 ? e.h + (e.taban ??= zeminY((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2)) : e.h, e.z1];
+  d[0] = b.x - a.x; d[1] = b.y - a.y; d[2] = b.z - a.z;
+  o[0] = a.x; o[1] = a.y; o[2] = a.z;
+  for (const e of kutular) {
+    if (e.acik || (e.saydam && !(goruntu && e.kameraH))) continue;
+    alt[0] = e.x0; alt[2] = e.z0;
+    ust[0] = e.x1; ust[1] = goruntu ? kameraBoyu(e) : e.h; ust[2] = e.z1;
     let t0 = 0, t1 = enYakin;
     for (let i = 0; i < 3 && t0 <= t1; i++) {
       if (Math.abs(d[i]) < 1e-9) {
@@ -234,6 +255,11 @@ export function isin(a, b, goruntu = false) {
     if (t0 <= t1 && t0 < enYakin) enYakin = t0;
   }
   return enYakin;
+}
+
+function kameraBoyu(e) {
+  const h = e.kameraH ?? e.h;
+  return h < 2 ? h + (e.taban ??= zeminY((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2)) : 50;
 }
 
 // Taş düşebilecek boş zemin mi?

@@ -21,6 +21,9 @@ const DOSYA = {
   'Buranın anahtarı değil bu.': 'abi-uymadi',
   'Kardeşim... o da burada.': 'abi-kardesim',
   'Affet beni.': 'abi-affet',
+  'Abi! Kapıyı her açtıklarında saydım: iki sağa, bir sola, üç sağa.': 'sifre-0',
+  'Abi! Kapıyı her açtıklarında saydım: bir sola, üç sağa, iki sola.': 'sifre-1',
+  'Abi! Kapıyı her açtıklarında saydım: üç sağa, iki sola, bir sağa.': 'sifre-2',
 };
 const KISIK = 0.35; // konuşma sürerken müzik, kendi düzeyinin bu kadarına iner
 

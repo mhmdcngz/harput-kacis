@@ -36,7 +36,7 @@ Takım: LocalHost · 26 Aralık 2026
 2. Işığın bittiği yerde ekrana seçim gelir: **"Kaç"** ya da **"Kız kardeşin burada, onu da kurtar"**.
 
 ### Yol A: Kız kardeşi kurtar
-1. Gardiyan odasının kapısını **kapı kırma mini oyunuyla** kırar, kız kardeşimizi alırız.
+1. Kız kardeşimiz gardiyan odasının içinden kilidin sırasını söyler. Kapıyı **şifreli kilit mini oyunuyla** açar, onu alırız.
 2. Kız kardeşimiz efsaneyi anlatır: Kalenin harcına süt katılmış, gizli geçide giden yolda duvar parlıyormuş.
 3. Parlayan duvarı takip ederek surlardan geçer, su sarnıcındaki gizli geçide varırız.
 4. 2. anahtarın buranın anahtarı olduğu ortaya çıkar.
@@ -56,12 +56,12 @@ Takım: LocalHost · 26 Aralık 2026
 - Birkaç deneme hakkı var. Hak sayısı: 3.
 - Hak biterse maymuncuk kırılır, ekran kararır, **bu görevin başına** dönülür.
 
-### Kapı kırma (gardiyan odası)
-- Bir bar üzerinde gösterge hareket eder. Yeşil aralıkta basmak gerekir.
-- Kapı **2 isabette** kırılır.
-- **1. ıska:** Arkadan gardiyan sesleri gelir ("Bu ne?").
-- **2. ıska:** Gardiyanlar gelir, **bölüm başına** dönülür.
-- Sonra konuşulacak: Tek gardiyan gelsin, onu etkisiz hâle getirelim mi?
+### Şifreli kilit (gardiyan odası)
+- Sıra oyun başında üç seçenekten rastgele seçilir, yakalanınca değişmez.
+- Kapının önündeki örtülü geçide girince kız kardeşimiz sırayı söyler, oyuncu aklında tutar.
+- Sağ ok ya da D sağa, sol ok ya da A sola bir tık çevirir. Doğru tıkta kilit parlar ve ses çıkar.
+- **Yanlışta:** Kilit başa döner, cümle altyazı olarak yeniden çıkar.
+- **3. yanlışta:** Gardiyanlar gelir, **görevin başına** dönülür.
 
 ---
 

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { nesne } from './varliklar.js';
 import { isin, zeminY } from './dunya.js';
 
-const ISIN_SAYISI = 36;
+const ISIN_SAYISI = 60;
 const GOZ = 1.3;
+const YAKALANMA = 0.6; // kırmızı alanda bu kadar (sn) kalan yakalanır; önce kaçma şansı var
 const HALKA = 7; // koni iç halkalara bölünür ki basamakların içine batmasın
 
 // Sabit yolda yürür. Görüş konisi yerde görünür ve duvarlarda kesilir.
@@ -115,7 +116,7 @@ export class Nobetci {
     return true;
   }
 
-  // Oyuncu kısacık (0,3 sn) koninin içinde kalırsa ya da nöbetçiye değerse yakalanır.
+  // Oyuncu YAKALANMA süresince koninin içinde kalırsa ya da nöbetçiye değerse yakalanır.
   // boy: oyuncunun görülen yüksekliği; eğilince alçak eşyanın arkasında görünmez.
   yakaladiMi(oyuncu, dt, boy = GOZ) {
     if (!this.etkin || this.bitti) return false;
@@ -126,6 +127,6 @@ export class Nobetci {
     const acikGorus = isin(goz, { x: oyuncu.x, y: boy, z: oyuncu.z }) === 1;
     if (uzaklik < 0.8 && acikGorus) return true;
     this.gorme = acikGorus && this.konide(oyuncu) ? this.gorme + dt : 0;
-    return this.gorme > 0.3;
+    return this.gorme > YAKALANMA;
   }
 }
