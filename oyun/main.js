@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { durum, durumuSifirla, TOPLAM_SURE } from './durum.js';
 import { nesne, canlandir, sesCal, sesleriDurdur } from './varliklar.js';
-import { dunyaKur, kapiKur, carpistir, isin, bosMu } from './dunya.js';
+import { dunyaKur, kapiKur, carpistir, isin, bosMu, zeminY } from './dunya.js';
 import { Nobetci } from './nobetci.js';
 import { Taslar } from './taslar.js';
+import { kaleKur } from './kale.js';
 import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
@@ -70,6 +71,7 @@ boyutla();
 dunyaKur(sahne);
 const disarisi = new THREE.Group(); // şehir, kuşatma, gökyüzü; kapalı yerlerde çizilmez
 sahne.add(disarisi);
+kaleKur(disarisi);
 const manzara = manzaraKur(disarisi);
 const kapilar = {
   hucre: kapiKur(sahne, 'hucre-kapisi', 0, 0, false, 0x4a4f57),
@@ -80,7 +82,7 @@ const kapilar = {
 
 function koy(ad, boyut, renk, x, z, y = 0) {
   const n = nesne(ad, boyut, renk);
-  n.position.set(x, y, z);
+  n.position.set(x, y + zeminY(x, z), z);
   sahne.add(n);
   return n;
 }
@@ -137,7 +139,7 @@ let manzaraGorundu = false, manzaraZamani = 0; // surlara ilk çıkışta bir ke
 
 function dunyayiDurumaGoreKur() {
   const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 75.2, z: -8.6, yon: DOGU } : GOREVLER[durum.sonGorev];
-  oyuncu.position.set(g.x, 0, g.z);
+  oyuncu.position.set(g.x, zeminY(g.x, g.z), g.z);
   oyuncu.rotation.y = kameraYonu = g.yon;
   kameraEgimi = 0.5;
   kapilar.hucre.ayarla(gecildi('koridor'));
@@ -157,6 +159,7 @@ function dunyayiDurumaGoreKur() {
   iz = [];
   if (durum.kardesYaninda) kardes.position.set(g.x - Math.sin(g.yon) * 0.8, 0, g.z - Math.cos(g.yon) * 0.8);
   else kardes.position.set(36, 0, -33.5);
+  kardes.position.y = zeminY(kardes.position.x, kardes.position.z);
   kardes.visible = true;
   sonSahne = null;
   kameraDonusu = null;
@@ -169,7 +172,7 @@ function bogusmayiGoster() {
   mahkum.visible = !alindi;
   mahkum.rotation.y = 0;
   gardiyan.rotation.set(0, 0, alindi ? Math.PI / 2 : 0);
-  gardiyan.position.set(alindi ? 2.6 : 1.3, alindi ? 0.3 : 0, alindi ? -0.4 : -0.45);
+  gardiyan.position.set(alindi ? 2.6 : 1.3, (alindi ? 0.3 : 0) + zeminY(1.3, -0.45), alindi ? -0.4 : -0.45);
 }
 
 function gorevKaydet(ad) {
@@ -484,6 +487,7 @@ function yuruterekGotur(n, x, z, hiz, dt) {
   const adim = Math.min(u, hiz * dt);
   n.position.x += (dx / u) * adim;
   n.position.z += (dz / u) * adim;
+  n.position.y = zeminY(n.position.x, n.position.z);
   n.rotation.y = Math.atan2(dx, dz);
 }
 
@@ -523,6 +527,7 @@ function yuru(dt) {
   oyuncu.position.x += x * YURUME_HIZI * dt;
   oyuncu.position.z += z * YURUME_HIZI * dt;
   carpistir(oyuncu.position);
+  oyuncu.position.y = zeminY(oyuncu.position.x, oyuncu.position.z);
   const hedefAci = Math.atan2(x, z);
   const fark = Math.atan2(Math.sin(hedefAci - oyuncu.rotation.y), Math.cos(hedefAci - oyuncu.rotation.y));
   oyuncu.rotation.y += fark * Math.min(1, 14 * dt);
@@ -615,7 +620,7 @@ function adim(dt) {
 }
 
 const bakis = new THREE.Vector3(), kameraHedefi = new THREE.Vector3(), kameraBakisi = new THREE.Vector3();
-let gorunenEgim = kameraEgimi;
+let gorunenEgim = kameraEgimi, bakisY = 0;
 function kameraIsini(egim) {
   const uzaklik = 5.5, c = Math.cos(egim);
   kameraHedefi.set(
@@ -627,13 +632,14 @@ function kameraIsini(egim) {
 }
 // Arkada duvar varsa kamera yaklaşmak yerine duvarın üstüne yükselir (tavan yok).
 function kamerayiYerlestir(dt = 1) {
-  bakis.set(oyuncu.position.x, 0.9, oyuncu.position.z);
+  bakisY += (oyuncu.position.y - bakisY) * Math.min(1, 10 * dt); // basamakta zıplamasın
+  bakis.set(oyuncu.position.x, bakisY + 0.9, oyuncu.position.z);
   let egim = kameraEgimi;
   while (egim < 1.35 && kameraIsini(egim) < 1) egim += 0.05;
   gorunenEgim += (egim - gorunenEgim) * Math.min(1, 10 * dt);
   const t = kameraIsini(gorunenEgim);
   kamera.position.lerpVectors(bakis, kameraHedefi, t < 1 ? Math.max(0.12, t - 0.06) : 1);
-  kameraBakisi.set(bakis.x, 1.4, bakis.z);
+  kameraBakisi.set(bakis.x, bakisY + 1.4, bakis.z);
   if (kip === 'manzara') {
     // Yumuşak git, bekle, dön
     const p = Math.min(1, manzaraZamani / 0.5, (MANZARA_SURESI - manzaraZamani) / 0.4);

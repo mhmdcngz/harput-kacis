@@ -187,7 +187,7 @@ export function isin(a, b) {
   const o = [a.x, a.y, a.z];
   for (const e of engeller) {
     if (e.acik || e.saydam) continue;
-    const alt = [e.x0, 0, e.z0], ust = [e.x1, e.h, e.z1];
+    const alt = [e.x0, -10, e.z0], ust = [e.x1, e.h, e.z1];
     let t0 = 0, t1 = enYakin;
     for (let i = 0; i < 3 && t0 <= t1; i++) {
       if (Math.abs(d[i]) < 1e-9) {
@@ -206,4 +206,9 @@ export function isin(a, b) {
 // Taş düşebilecek boş zemin mi?
 export function bosMu(x, z, pay = 0.4) {
   return !engeller.some((e) => !e.acik && x > e.x0 - pay && x < e.x1 + pay && z > e.z0 - pay && z < e.z1 + pay);
+}
+
+// Yalnız görüntü için zemin yüksekliği (basamaklar). Çarpışma ve görüş iki boyutludur.
+export function zeminY(x, z) {
+  return 0;
 }

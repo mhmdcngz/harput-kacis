@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { nesne } from './varliklar.js';
-import { isin } from './dunya.js';
+import { isin, zeminY } from './dunya.js';
 
 const ISIN_SAYISI = 36;
 const GOZ = 1.3;
@@ -61,17 +61,18 @@ export class Nobetci {
   }
 
   ciz(koniCiz = true) {
-    this.govde.position.copy(this.konum);
+    this.govde.position.set(this.konum.x, zeminY(this.konum.x, this.konum.z), this.konum.z);
     this.govde.rotation.y = this.aci;
     this.koni.visible = koniCiz;
     if (!koniCiz) return;
     const goz = { x: this.konum.x, y: GOZ, z: this.konum.z };
-    this.noktalar.set([goz.x, 0.03, goz.z], 0);
+    this.noktalar.set([goz.x, zeminY(goz.x, goz.z) + 0.04, goz.z], 0);
     for (let i = 0; i <= ISIN_SAYISI; i++) {
       const a = this.aci - this.yariAci + (2 * this.yariAci * i) / ISIN_SAYISI;
       const uc = { x: goz.x + Math.sin(a) * this.menzil, y: GOZ, z: goz.z + Math.cos(a) * this.menzil };
       const t = isin(goz, uc);
-      this.noktalar.set([goz.x + (uc.x - goz.x) * t, 0.03, goz.z + (uc.z - goz.z) * t], (i + 1) * 3);
+      const x = goz.x + (uc.x - goz.x) * t, z = goz.z + (uc.z - goz.z) * t;
+      this.noktalar.set([x, zeminY(x, z) + 0.04, z], (i + 1) * 3);
     }
     this.koni.geometry.attributes.position.needsUpdate = true;
   }
