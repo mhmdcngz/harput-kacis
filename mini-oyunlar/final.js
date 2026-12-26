@@ -25,7 +25,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     const yer = (dogu, guney, y = 0) => v(orta.x + dogu, taban + y, orta.z + guney);
     const kapaliAci = hedef.rotation.y;
 
-    oyuncu.position.copy(yer(-0.65, -0.3));
+    oyuncu.position.copy(yer(-0.65, 0.3)); // kilidin güneyinde, anahtarı kapatmasın
     oyuncu.rotation.set(0, Math.PI / 2, 0);
     const kardes = kardesiBul();
     const kardesYolu = [yer(-1.5, -1.2)];
@@ -44,8 +44,8 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     const uzaklik = () => gardiyanlar[0].n.position.distanceTo(gardiyanSonu);
     const ilkUzaklik = uzaklik();
 
-    const anahtar = nesne('anahtar', [0.32, 0.1, 0.1], 0xffd34d);
-    anahtar.position.copy(yer(-0.2, -0.45, 1.05));
+    const anahtar = anahtarYap();
+    anahtar.position.copy(yer(-0.08, -0.45, 1.1)); // kilit deliği
     grup.add(anahtar);
 
     const isik = new THREE.PointLight(0xffb066, 12, 12); // sarnıç çok loş
@@ -61,6 +61,24 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     function yazi(metin, renk = '') {
       al('yazi').textContent = metin;
       al('yazi').style.color = renk;
+    }
+
+    // Eski usul tunç anahtar: ucu kapıda (+x), halkası dışarıda. Kendi ekseninde döner.
+    function anahtarYap() {
+      const k = new THREE.Group();
+      const tunc = new THREE.MeshLambertMaterial({ color: 0xe0ac45, emissive: 0x4a3008 });
+      const parca = (geo, x, y = 0) => {
+        const m = new THREE.Mesh(geo, tunc);
+        m.position.set(x, y, 0);
+        k.add(m);
+        return m;
+      };
+      parca(new THREE.TorusGeometry(0.075, 0.02, 10, 24), -0.42);
+      parca(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 12), -0.17).rotation.z = Math.PI / 2;
+      for (const x of [-0.33, -0.29]) parca(new THREE.CylinderGeometry(0.032, 0.032, 0.018, 14), x).rotation.z = Math.PI / 2;
+      for (const [x, boy] of [[-0.13, 0.1], [-0.085, 0.07], [-0.04, 0.1]]) parca(new THREE.BoxGeometry(0.028, boy, 0.024), x, -boy / 2);
+      k.scale.setScalar(1.2);
+      return k;
     }
 
     // Oyun kız kardeşi mini oyuna vermiyor: oyuncunun yakınındaki tek başka karakter odur.
@@ -100,8 +118,8 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
       // Önce anahtar ve kilit, gardiyanlar girince geniş açı
       const yakin = t < GARDIYAN_GIRIS;
       const k = Math.min(1, (yakin ? 6 : 3) * dt);
-      kameraYeri.lerp(yakin ? yer(-3, 0.6, 1.9) : yer(-1.2, 5.3, 3.4), k);
-      kameraBakisi.lerp(yakin ? yer(-0.1, -0.2, 1.1) : yer(-3.4, 1, 0.6), k);
+      kameraYeri.lerp(yakin ? yer(-1.45, -0.75, 1.5) : yer(-1.2, 5.3, 3.4), k);
+      kameraBakisi.lerp(yakin ? yer(-0.1, -0.2, 1.12) : yer(-3.4, 1, 0.6), k);
       kamera.position.copy(kameraYeri);
       kamera.lookAt(kameraBakisi);
     }

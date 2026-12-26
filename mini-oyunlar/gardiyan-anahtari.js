@@ -180,9 +180,18 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
 
   // Bizim kolumuz: sıfır noktası avuç, kol +z yönünde geriye uzanır
   const kol = new THREE.Group();
-  kutu(kol, [0.1, 0.1, 0.13], 0xd9a679, 0, 0, 0.03);
-  kutu(kol, [0.11, 0.11, 1.1], 0x3f7fd0, 0, 0, 0.64);
-  for (const y of [-0.035, 0, 0.035]) kutu(kol, [0.035, 0.028, 0.09], 0xc9925f, -0.05, y, -0.05);
+  kutu(kol, [0.1, 0.1, 0.13], 0xd49b73, 0, 0, 0.03);
+  // Oyuncu modelinin bej keten gömleği: geriye doğru genişleyen kol ve kıvrılmış ağzı
+  const keten = new THREE.MeshLambertMaterial({ color: 0xc2ab86 });
+  const silindir = (r1, r2, boy, z) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, boy, 14), keten);
+    m.rotation.x = -Math.PI / 2; // üst ucu ele bakar
+    m.position.z = z;
+    kol.add(m);
+  };
+  silindir(0.062, 0.1, 1.1, 0.64);
+  silindir(0.074, 0.074, 0.05, 0.11);
+  for (const y of [-0.035, 0, 0.035]) kutu(kol, [0.035, 0.028, 0.09], 0xc48a62, -0.05, y, -0.05);
   grup.add(kol);
 
   const kameraYeri = nokta(-0.5, 1.72, 1.95), kameraHedefi = nokta(0.02, 1.12, 0.2);
