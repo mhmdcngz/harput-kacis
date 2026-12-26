@@ -8,6 +8,7 @@ import { Gedik, GEDIK, disariY } from './gedik.js';
 import { IKINCI_SIFRE, SutOdasi, KAPAK_YERI, METIN as ODA_METNI } from './sut-odasi.js';
 import { Nobetci } from './nobetci.js';
 import { Taslar } from './taslar.js';
+import kilitliKutu, { KILITLI_KUTU, kutuKur, SET_YERI, METIN as KUTU_METNI } from '../mini-oyunlar/kilitli-kutu.js';
 import { kaleKur } from './kale.js';
 import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
@@ -117,6 +118,8 @@ anahtarNesnesi.rotation.set(-Math.PI / 2, 0, 0.45);
 anahtarNesnesi.position.set(15.53, zeminY(15.6, -13.4) + 0.836, -13.54);
 sahne.add(anahtarNesnesi);
 const cilingirNesnesi = koy('cilingir-seti', [0.35, 0.1, 0.2], 0xc8d0d8, 20.2, -19.52, 0.8);
+const setKutusu = KILITLI_KUTU ? kutuKur(THREE, sahne) : null; // set masada değil, bu kutunun içinde
+if (setKutusu) cilingirNesnesi.position.set(...SET_YERI);
 
 const sonNobetci = new Nobetci(sahne, { yol: [[-7.4, -1.5], [20.5, -1.5], [20.5, -18.5], [24, -18.5]], hiz: 5.5, dongu: false, menzil: 8 });
 const nobetciler = [
@@ -205,6 +208,7 @@ function dunyayiDurumaGoreKur() {
   bogusmayiGoster();
   anahtarNesnesi.visible = !durum.anahtar2;
   cilingirNesnesi.visible = !durum.anahtar3;
+  setKutusu?.ayarla(durum.anahtar3);
   alarm.ayarla(durum.anahtar3);
   sonNobetci.sifirla(false);
   sonNobetci.bitti = gecildi('zindan-kapisi');
@@ -463,17 +467,24 @@ const etkilesimler = [
   },
   {
     x: 20.2, z: -18.6, r: 1.2,
-    metin: () => (durum.anahtar3 ? null : 'Sönük kandilin arkasına bak'),
-    yap() {
+    metin: () => (durum.anahtar3 ? null : setKutusu ? KUTU_METNI.ipucu : 'Sönük kandilin arkasına bak'),
+    async yap() {
       if (!sonNobetci.bitti) return arayuz.ileti('Önce saklan! Son nöbetçi geçmeden olmaz.');
+      if (setKutusu) {
+        const sonuc = await miniOyun(kilitliKutu, setKutusu.kutu);
+        if (sonuc === 'vazgec') fareyiKilitle();
+        if (sonuc !== 'basarili') return;
+        setKutusu.ayarla(true);
+      }
+      const bulundu = setKutusu ? KUTU_METNI.bulundu : 'Kandilin arkasında bir çilingir seti!';
       durum.anahtar3 = true;
       alarm.baslat();
       arayuz.konus(KONUSMA.alarm); // ipucu bu bağırıştan sonra gösterilir
       cilingirNesnesi.visible = false;
       sesCal('anahtar');
-      arayuz.ileti(!durum.anahtar2 ? 'Kandilin arkasında bir çilingir seti! Şimdi ışık sızan yan hücredeki anahtarı bul.'
-        : anahtarDenendi ? 'Kandilin arkasında bir çilingir seti! Zindan kapısını bununla açabilirsin.'
-          : 'Kandilin arkasında bir çilingir seti! Ama önce kapıda 2. anahtarı dene.', 10);
+      arayuz.ileti(!durum.anahtar2 ? `${bulundu} Şimdi ışık sızan yan hücredeki anahtarı bul.`
+        : anahtarDenendi ? `${bulundu} Zindan kapısını bununla açabilirsin.`
+          : `${bulundu} Ama önce kapıda 2. anahtarı dene.`, 10);
     },
   },
   {
