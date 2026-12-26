@@ -3,16 +3,16 @@
 // Kamerayı, kapıyı (hedef) ve oyuncuyu oyun verir, bitince eski hâline de oyun getirir.
 
 // ---------- Zorluk ayarı ----------
-const ARALIK = 1.8;     // göstergenin yeşile iki gelişi arasındaki süre (sn). Küçülürse gösterge hızlanır.
-const TOLERANS = 0.24;  // taştan bu kadar önce ya da sonra vurmak isabettir (sn). Yeşil alan buna göre çizilir.
-const DARALMA = 0.85;    // her isabetten sonra yeşil alan bu oranla küçülür. 1 yazılırsa küçülmez.
-const SESSIZ_ORAN = 0.25; // göstergenin yeşile geldiği ama taşın düşmediği geçişlerin oranı. 0 yazılırsa hep düşer.
+const ARALIK = 1.5;     // göstergenin yeşile iki gelişi arasındaki süre (sn). Küçülürse gösterge hızlanır.
+const TOLERANS = 0.15;  // taştan bu kadar önce ya da sonra vurmak isabettir (sn). Yeşil alan buna göre çizilir.
+const DARALMA = 0.7;     // her isabetten sonra yeşil alan bu oranla küçülür. 1 yazılırsa küçülmez.
+const SESSIZ_ORAN = 0.4; // göstergenin yeşile geldiği ama taşın düşmediği geçişlerin oranı. 0 yazılırsa hep düşer.
 const EN_COK_SESSIZ = 2; // art arda en çok bu kadar sessiz geçiş olur
 const GEREKEN_ISABET = 2;
 const ISKA_HAKKI = 2;   // bu kadarıncı ıskada yakalanırsın
 
 const SONUC_BEKLEME = 1.1; // kapı kırılınca ya da yakalanınca sahnenin ekranda kaldığı süre
-const ISLIK = 0.9;         // taşın düşmeden önce duyulduğu ve görüldüğü süre
+const ISLIK = 0.7;         // taşın düşmeden önce duyulduğu ve görüldüğü süre
 
 const tasAni = (k) => (k + 0.5) * ARALIK;
 // Gösterge (0..1) bir aralıkta barı bir kez geçer, tam taş anında ortadadır.

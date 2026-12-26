@@ -6,13 +6,13 @@ import { kolTut } from './kol.js';
 import { anahtarYap } from './anahtar.js';
 
 // ---------- Zorluk ayarı ----------
-const CEKIS = 0.07;          // her basışta anahtarın geldiği yol (1 = tamamı). Büyürse kolaylaşır.
-const KAYMA = 0.04;          // gardiyan sakinken saniyede geri kayan yol
-const CIRPINMA_KAYMASI = 0.22; // gardiyan çırpınırken saniyede geri kayan yol
+const CEKIS = 0.05;          // her basışta anahtarın geldiği yol (1 = tamamı). Büyürse kolaylaşır.
+const KAYMA = 0.05;          // gardiyan sakinken saniyede geri kayan yol
+const CIRPINMA_KAYMASI = 0.36; // gardiyan çırpınırken saniyede geri kayan yol
 const CIRPINMA = 0.9;        // bir çırpınmanın süresi (sn)
 const SAKIN = [1.6, 2.6];    // iki çırpınma arasındaki en kısa ve en uzun süre (sn)
 const UYARI = 0.35;          // çırpınmadan önce gardiyanın gerildiği süre (sn)
-const MAHKUM_GUCU = 28;      // mahkûm gardiyanı kaç saniye tutabilir. İlk basışta saymaya başlar.
+const MAHKUM_GUCU = 20;      // mahkûm gardiyanı kaç saniye tutabilir. İlk basışta saymaya başlar.
 
 const SONUC_BEKLEME = 1.3;   // sonuç belli olunca sahnenin ekranda kaldığı süre
 

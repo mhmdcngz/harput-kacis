@@ -5,8 +5,8 @@
  */
 const AYAR = {
   hak: 3,          // maymuncuk sayısı (oyun-fikri.md)
-  tolerans: 11,    // doğru açının iki yanındaki pay (derece). Büyürse kolaylaşır
-  dayanma: 2.2,    // maymuncuk zorlanınca kaç saniye dayanır
+  tolerans: 7,     // doğru açının iki yanındaki pay (derece). Büyürse kolaylaşır
+  dayanma: 1.2,    // maymuncuk zorlanınca kaç saniye dayanır
   aci: null,       // doğru açı (-75..75). null: her açılışta rastgele
   ses: true,
 };
