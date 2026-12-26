@@ -132,7 +132,7 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
   // Oyuncu demirliğin önünde, gardiyana dönük durur; anahtara modelin kendi sol kolu uzanır.
   oyuncu.position.copy(nokta(0.33, 0, 0.9));
   oyuncu.rotation.set(0, Math.PI + 0.12, 0);
-  const uzan = kolTut(THREE, oyuncu, 'Sol');
+  const kol = kolTut(THREE, oyuncu, 'Sol');
 
   // Mahkûm mini oyuna verilmiyor: gardiyanın hemen arkasındaki nesne odur. Bulunamazsa onsuz sürer.
   const mahkum = hedef.parent?.children
@@ -181,9 +181,15 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
   const bakis = kamera.getWorldDirection(V(0, 0, 0)).multiplyScalar(3).add(yer);
   // El iki demirin arasından geçer: yan yeri (0.1) hep aynı kalır.
   const elUzak = nokta(0.1, 0.94, 0.44), elYakin = nokta(0.1, 1.12, 0.74), elBizde = nokta(-0.08, 1.34, 0.72);
-  const parmak = V(-0.1, -0.25, -1).normalize(), asagiDogru = V(0.3, -1, 0.2), disari = V(-1, 0.1, 0.3), bilek = V(0, 0, 0);
-  const AVUC = 0.1; // bilekten avuca (m)
-  const el = elUzak.clone(), elHedefi = V(0, 0, 0), kemer = V(0, 0, 0), arac = V(0, 0, 0), asagi = V(0, -1, 0);
+  const asagiDogru = V(0.1, -1, 0.3), disari = V(-1, 0.1, 0.3);
+  // Yumruk dik: başparmak üstte, parmaklar gardiyana doğru. Anahtarın başı üstten, dişleri alttan çıkar.
+  const Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+  const yumruk = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0)));
+  const cekerken = Q(-0.3, 0.15, 0.1).multiply(yumruk), alinca = Q(0.1, -0.35, 0.25).multiply(yumruk);
+  const elDonusu = cekerken.clone();
+  const eldeki = Q(Math.PI / 2, 0, 0).multiply(Q(0, 0.2, 0)); // anahtarın ele göre duruşu
+  const tutma = V(0, -0.128, 0), halka = V(0, 0.066, 0);
+  const el = elUzak.clone(), elHedefi = V(0, 0, 0), kemer = V(0, 0, 0), arac = V(0, 0, 0), zincirUcu = V(0, 0, 0);
 
   let t = 0, asilma = 0, siddet = 0, sonucT = 0;
 
@@ -224,7 +230,7 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
         gardiyaniKoy(salinim * 0.045, 0, 0.03 * asilma - 0.05 * siddet * Math.abs(Math.sin(t * 11)), 0, -salinim * 0.05);
         mahkumuKoy(-0.2 + salinim * 0.03, 0.24 + 0.03 * Math.sin(t * 9) * siddet, 0.06, 0);
       }
-      if (!sonuc) sar?.(boyun.set(-0.13, 1.44, 0.13).applyEuler(hedef.rotation).add(hedef.position), arac.set(1, 0, 0.25), disari);
+      if (!sonuc) sar?.uzan(boyun.set(-0.13, 1.44, 0.13).applyEuler(hedef.rotation).add(hedef.position), arac.set(1, 0, 0.25), disari);
 
       // El ve anahtar
       if (sonuc === 'basarili') elHedefi.copy(elBizde);
@@ -234,24 +240,23 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
         elHedefi.y += salinim * 0.02;
       }
       el.lerp(elHedefi, 1 - Math.exp(-dt * (sonuc ? 7 : 20)));
-      uzan(bilek.copy(el).addScaledVector(parmak, -AVUC), parmak, asagiDogru);
       const birakti = sonuc === 'basarisiz'; // anahtar elden kaçar, gardiyanla gider
       kemer.set(0.1, 0.95, 0.33).applyEuler(hedef.rotation).add(hedef.position);
       if (birakti) {
+        kol.birak();
         anahtar.position.lerp(arac.copy(kemer).add(V(0, -0.1, 0.02)), 1 - Math.exp(-dt * 16));
         anahtar.quaternion.identity();
       } else {
-        anahtar.position.copy(el).addScaledVector(parmak, 0.06);
-        // Çekilirken dişleri bize bakar, alınınca elde dik ve görünür durur.
-        if (sonuc) anahtar.rotation.set(0, 0, Math.min(1, sonucT * 3) * 2.6);
-        else anahtar.quaternion.setFromUnitVectors(asagi, arac.set(-0.75, -0.55, 0.35).normalize());
+        if (sonuc) elDonusu.slerp(alinca, 1 - Math.exp(-dt * 6));
+        kol.kavra(el, elDonusu, asagiDogru, anahtar, eldeki, tutma);
       }
+      zincirUcu.copy(halka).multiply(anahtar.scale).applyQuaternion(anahtar.quaternion).add(anahtar.position);
 
       // Zincir yol uzadıkça gerilir, anahtar kopunca kemerde kalmaz
       halkalar.forEach((h, i) => {
         h.visible = sonuc !== 'basarili';
         const p = i / (halkalar.length - 1);
-        h.position.lerpVectors(kemer, anahtar.position, p);
+        h.position.lerpVectors(kemer, zincirUcu, p);
         h.position.y -= Math.sin(p * Math.PI) * 0.1 * (1 - yol) * (1 - 0.6 * asilma);
         h.rotation.set(Math.PI / 2, i % 2 ? Math.PI / 2 : 0, 0);
       });
@@ -266,6 +271,7 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
     },
     // Gardiyanı ve oyuncuyu oyun geri koyar, mahkûmu biz oynattığımız için biz.
     geriAl() {
+      kol.birak();
       if (!mahkum) return;
       mahkum.position.copy(mahkumIlk.konum);
       mahkum.quaternion.copy(mahkumIlk.donus);

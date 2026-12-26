@@ -12,6 +12,7 @@ const GERI_KAYMA = 0.4;     // E bırakılınca anahtar, dönme hızının bu or
 const GARDIYAN_HIZI = 3.1;  // m/sn. Büyürse zorlaşır.
 
 const GARDIYAN_GIRIS = 1.2; // gardiyanlar sarnıca girer (sn)
+const BILEK = [-0.15, 1];  // anahtar çevrilirken bileğin başı ve sonu (radyan)
 const YAKALAMA = 1.3;       // gardiyan bu kadar yaklaşınca yakalar (m)
 
 export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu, herKare, nesne }) {
@@ -46,16 +47,15 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     const uzaklik = () => gardiyanlar[0].n.position.distanceTo(gardiyanSonu);
     const ilkUzaklik = uzaklik();
 
-    // Gövdesi kapıya (+x) bakar, kendi ekseninde döner
-    const anahtar = new THREE.Group();
-    const govde = anahtarYap(THREE);
-    govde.rotation.z = Math.PI / 2;
-    govde.scale.setScalar(1.3);
-    anahtar.add(govde);
-    anahtar.position.copy(yer(-0.42, -0.4, 1.1)); // ucu kilit deliğinde
-    const uzan = kolTut(THREE, oyuncu, 'Sol');
-    const bilek = anahtar.position.clone().add(v(-0.17, 0, 0.05));
-    const parmak = v(1, 0, -0.1).normalize(), asagiDogru = v(-0.2, -1, -0.3);
+    // El anahtarı gövdesinden kavrar, bilek döndükçe anahtar da onunla döner. Dişleri kapıya (+x) bakar.
+    const anahtar = anahtarYap(THREE);
+    anahtar.scale.setScalar(1.15);
+    const kol = kolTut(THREE, oyuncu, 'Sol');
+    const avuc = yer(-0.22, -0.4, 1.12), asagiDogru = v(-0.4, -1, 0.2), tutma = v(0, -0.128, 0);
+    const donusEkseni = v(1, 0, 0), elDonusu = new THREE.Quaternion();
+    const yumruk = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(0, 1, 0), v(0, 0, 1), v(1, 0, 0))); // avuç aşağı, başparmak kapıya
+    const eldeki = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)); // anahtarın ele göre duruşu
+    iptal.addEventListener('abort', () => kol.birak(), { once: true });
     grup.add(anahtar);
 
     const isik = new THREE.PointLight(0xffb066, 12, 12); // sarnıç çok loş
@@ -149,8 +149,11 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
         bitir('basarisiz');
       }
 
-      anahtar.rotation.x = donme * Math.PI;
-      if (asama !== 'yakalandi') uzan(bilek, parmak, asagiDogru);
+      if (asama === 'yakalandi') kol.birak();
+      else {
+        elDonusu.setFromAxisAngle(donusEkseni, BILEK[0] + (BILEK[1] - BILEK[0]) * donme).multiply(yumruk);
+        kol.kavra(avuc, elDonusu, asagiDogru, anahtar, eldeki, tutma);
+      }
       const zorlama = asama === 'cevir' && basili ? 0.012 : 0;
       hedef.rotation.y = kapaliAci + Math.sin(t * 45) * zorlama; // kapı zangırdar
 
