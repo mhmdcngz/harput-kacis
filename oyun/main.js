@@ -539,4 +539,5 @@ arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
   '<b>WASD</b> yürü · <b>Fare</b> ya da <b>ok tuşları</b> bak · <b>E</b> etkileşim',
 ], 'Başla', yeniOyun);
 
-if (import.meta.env.DEV) window.oyun = { durum, oyuncu, kardes, surNobetcisi, sonNobetci, kip: () => kip, yon: () => kameraYonu };
+// Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
+if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, surNobetcisi, sonNobetci, kip: () => kip, yon: () => kameraYonu };
