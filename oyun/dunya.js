@@ -1,114 +1,115 @@
 // Harita, çarpışma ve görüş hesabı. Oyuncunun yolu:
 // hücre -> koridor (köşeden kuzeye döner) -> avlu (kuzeyinde gardiyan odası) -> surlar -> sarnıç
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { nesne } from './varliklar.js';
+import { RENK } from './doku.js';
+import { disMekan, zindanKur, sarnicKur, zeminY, HAVUZ, KUCUK_HAVUZLAR } from './ic-mekan.js';
+
+// Yalnız görüntü için zemin yüksekliği (basamaklar). Çarpışma ve görüş iki boyutludur.
+export { zeminY };
 
 export const engeller = []; // { x0, x1, z0, z1, h, saydam?, acik? }
 const KALINLIK = 0.3;
+const GEDIK = [99.2, 101.4]; // güney korkuluğundaki boşluk; içini gedik.js doldurur
 
 export function dunyaKur(sahne) {
-  // Aynı renkteki sabit kutular sonda tek parçada birleşir (az çizim çağrısı).
-  const parcalar = new Map();
-  const TAS = 0x8a7c68, SUR = 0xa8946f, DEMIR = 0x30343a, AHSAP = 0x6b4423, YIKIK = 0x75695a;
+  const dis = disMekan();
+  const YIKIK = { renk: RENK.surKoyu };
 
-  function kutu(x0, z0, x1, z1, h, renk, y = 0) {
-    const geo = new THREE.BoxGeometry(x1 - x0, h, z1 - z0);
-    geo.translate((x0 + x1) / 2, y + h / 2, (z0 + z1) / 2);
-    if (!parcalar.has(renk)) parcalar.set(renk, []);
-    parcalar.get(renk).push(geo);
-  }
-  function engel(x0, z0, x1, z1, h, renk = TAS) {
+  // Çarpışma kutusu; görünüşü ciz çizer (yoksa ic-mekan.js toptan çizer).
+  function engel(x0, z0, x1, z1, h, ciz) {
     if (x1 - x0 < 0.01 || z1 - z0 < 0.01) return;
-    kutu(x0, z0, x1, z1, h, renk);
+    ciz?.(x0, z0, x1, z1, h);
     engeller.push({ x0, x1, z0, z1, h });
   }
-  function duvar(eksen, sabit, bas, son, bosluklar = [], h = 3, renk = TAS) {
+  function duvar(eksen, sabit, bas, son, bosluklar = [], h = 3, ciz = undefined, kapiUstu = undefined) {
     const k = KALINLIK / 2;
     const parca = (a, b, yap) => (eksen === 'x' ? yap(a, sabit - k, b, sabit + k) : yap(sabit - k, a, sabit + k, b));
     let su = bas - k;
     for (const [a, b] of bosluklar) {
-      parca(su, a, (...o) => engel(...o, h, renk));
-      if (b - a < 1.5) parca(a, b, (...o) => kutu(...o, h - 2.2, renk, 2.2)); // kapı üstü
+      parca(su, a, (...o) => engel(...o, h, ciz));
+      if (b - a < 1.5) parca(a, b, (...o) => kapiUstu?.(...o));
       su = b;
     }
-    parca(su, son + k, (...o) => engel(...o, h, renk));
+    parca(su, son + k, (...o) => engel(...o, h, ciz));
   }
-  const zemin = (x0, z0, x1, z1, renk) => kutu(x0, z0, x1, z1, 0.1, renk, -0.1);
   // Üç duvarlı yan hücre; koridora bakan duvarı koridor çizer. acikYon: koridorun olduğu yön
   function hucre(x0, z0, x1, z1, acikYon) {
-    zemin(x0, z0, x1, z1, 0x3a352f);
     if (acikYon !== 'bati') duvar('z', x0, z0, z1);
     if (acikYon !== 'dogu') duvar('z', x1, z0, z1);
     if (acikYon !== 'kuzey') duvar('x', z0, x0, x1);
     if (acikYon !== 'guney') duvar('x', z1, x0, x1);
   }
+  const sur = (...o) => dis.duvar(...o);
+  const yikik = (...o) => dis.duvar(...o, YIKIK);
+  const korkuluk = (...o) => dis.duvar(...o, { yikik: false });
+  const lento = (x0, z0, x1, z1) => dis.kutu(x0, 2.2, z0, x1, 3, z1);
 
   // ---------- Bölüm 1-2: Zindan ----------
-  zemin(-2, 0, 2, 5, 0x5a5148);
   duvar('z', -2, 0, 5); duvar('z', 2, 0, 5); duvar('x', 5, -2, 2);
   // Koridorun ilk kolu (doğuya) ve ikinci kolu (kuzeye)
-  zemin(-8, -3, 22, 0, 0x4d463f);
-  zemin(19, -20, 22, -3, 0x4d463f);
   duvar('x', 0, -8, 22, [[-0.6, 0.6], [0.6, 1.95], [6.4, 7.6], [13.4, 14.6]]);
   duvar('x', -3, -8, 19, [[10.4, 11.6]]);
-  duvar('z', -8, -3, 0);
   duvar('z', 19, -20, -3, [[-12.6, -11.4], [-7.1, -5.9]]);
   duvar('x', -20, 19, 22);
-  duvar('z', 22, -30, 0, [[-19.1, -17.9]]); // zindan kapısı; avlunun da batı duvarı
+  // Zindan kapısı; avlunun da batı duvarı. Zindan yüzü kaya, avlu yüzü kesme taş.
+  duvar('z', 22, -30, 0, [[-19.1, -17.9]], 3, (x0, z0, x1, z1, h) => sur(22.02, z0, x1, z1, h),
+    (x0, z0, x1, z1) => dis.kutu(x0, 2.2, z0, x1, 2.6, z1)); // alçak lento: avluya çıkarken kameranın önünü kapatmasın
+  // Koridorun batı ucundaki üç havuzlu oyuk
+  duvar('z', -14, -4.5, 1.5); duvar('x', -4.5, -14, -8); duvar('x', 1.5, -14, -8);
+  duvar('z', -8, -4.5, 1.5, [[-2.85, -0.15]]);
+  for (const [x, z, r] of KUCUK_HAVUZLAR) yuvarlak(x, z, r, 0.28);
   // Oyuncunun hücresindeki demirlik
   engeller.push({ x0: 0.6, x1: 2, z0: -0.05, z1: 0.05, h: 3, saydam: true });
-  for (let x = 0.7; x < 1.9; x += 0.2) kutu(x - 0.03, -0.03, x + 0.03, 0.03, 2.2, DEMIR);
   // Yan hücreler: ikisi güneyde, biri kuzeyde, ikisi ikinci kolda (dipteki 2. anahtarı saklar)
-  hucre(5, 0, 9, 4, 'kuzey'); engel(8, 3, 8.6, 3.6, 0.8, AHSAP);
-  hucre(12, 0, 16, 4, 'kuzey'); engel(12.4, 2.6, 13.4, 3.6, 0.5, YIKIK);
-  hucre(9, -7, 13, -3, 'guney'); engel(9.4, -6.6, 11.4, -6, 0.5, AHSAP);
-  hucre(15, -8.5, 19, -4.5, 'dogu'); engel(15.4, -5.6, 16.2, -4.9, 0.6, YIKIK);
-  hucre(15, -14, 19, -10, 'dogu'); engel(15.3, -13.7, 15.9, -13.1, 0.8, AHSAP);
+  hucre(5, 0, 9, 4, 'kuzey'); engel(8, 3, 8.6, 3.6, 0.8);
+  hucre(12, 0, 16, 4, 'kuzey'); engel(12.4, 2.6, 13.4, 3.6, 0.5);
+  hucre(9, -7, 13, -3, 'guney'); engel(9.4, -6.6, 11.4, -6, 0.5);
+  hucre(15, -8.5, 19, -4.5, 'dogu'); engel(15.4, -5.6, 16.2, -4.9, 0.6);
+  hucre(15, -14, 19, -10, 'dogu'); engel(15.3, -13.7, 15.9, -13.1, 0.8);
   engeller.push({ x0: 19.5, x1: 20.9, z0: -19.7, z1: -19, h: 0.8 }); // nöbetçi masası
+  zindanKur(sahne);
 
   // ---------- Bölüm 2: Avlu ve gardiyan odası ----------
-  zemin(22, -30, 50, -6, 0x6d6353);
-  duvar('x', -6, 22, 50);
-  duvar('x', -30, 22, 50, [[35.4, 36.6]]);
-  duvar('z', 50, -30, -6, [[-11.5, -9.5]]);
-  zemin(33, -35, 39, -30, 0x5d4a3a);
-  duvar('z', 33, -35, -30); duvar('z', 39, -35, -30); duvar('x', -35, 33, 39);
-  duvar('z', 26, -21, -16, [], 2.4, YIKIK); // girişte siper
-  engel(33, -18.4, 42, -17.6, 2.4, YIKIK); // ortadaki yıkık yapı
-  engel(37, -22, 37.8, -18.4, 1.9, YIKIK); engel(37, -17.6, 37.8, -14, 1.6, YIKIK);
-  engel(33.3, -29.2, 34.3, -27.9, 1.5, AHSAP); // odanın önündeki fıçılar
-  engel(39, -29.2, 41.6, -27.9, 1.5, AHSAP); // araba
-  engel(46.9, -16.2, 48.6, -14.6, 1.5, AHSAP); // surlara yakın araba
-  engel(24, -28, 25.2, -26.8, 1.4, AHSAP); engel(26.4, -9, 27.8, -7.6, 1.4, AHSAP);
-  engel(40.6, -14.4, 41.8, -13.2, 1.5, AHSAP);
+  duvar('x', -6, 22, 50, [], 3, sur);
+  duvar('x', -30, 22, 50, [[35.4, 36.6]], 3, sur, lento);
+  duvar('z', 50, -30, -6, [[-11.5, -9.5]], 3, sur);
+  duvar('z', 33, -35, -30, [], 3, sur); duvar('z', 39, -35, -30, [], 3, sur); duvar('x', -35, 33, 39, [], 3, korkuluk);
+  duvar('z', 26, -21, -16, [], 2.4, yikik); // girişte siper
+  engel(33, -18.4, 42, -17.6, 2.4, yikik); // ortadaki yıkık yapı
+  engel(37, -22, 37.8, -18.4, 1.9, yikik); engel(37, -17.6, 37.8, -14, 1.6, yikik);
+  engel(33.3, -29.2, 34.3, -27.9, 1.5, dis.ficilar); // odanın önündeki fıçılar
+  engel(39, -29.2, 41.6, -27.9, 1.5, dis.araba);
+  engel(46.9, -16.2, 48.6, -14.6, 1.5, dis.araba); // surlara yakın araba
+  engel(24, -28, 25.2, -26.8, 1.4, dis.sandiklar); engel(26.4, -9, 27.8, -7.6, 1.4, dis.ficilar);
+  engel(40.6, -14.4, 41.8, -13.2, 1.5, dis.sandiklar);
 
   // ---------- Bölüm 3: Surlar ----------
-  zemin(50, -14.5, 102, -7.5, 0x8d8064);
-  duvar('x', -14.5, 50, 102, [], 1.1, SUR); duvar('x', -7.5, 50, 102, [[99.2, 101.4]], 1.1, SUR); // aradaki parça gedik.js'te
+  duvar('x', -14.5, 50, 102, [], 1.1, korkuluk); duvar('x', -7.5, 50, 102, [GEDIK], 1.1, korkuluk);
   for (let x = 51; x < 102; x += 2) { // mazgal dişleri (yalnız görüntü)
-    kutu(x, -14.65, x + 0.9, -14.35, 0.5, SUR, 1.1);
-    if (x + 0.9 < 99.2) kutu(x, -7.65, x + 0.9, -7.35, 0.5, SUR, 1.1);
+    dis.kutu(x, 1.1, -14.65, x + 0.9, 1.6, -14.35);
+    if (x + 0.9 < GEDIK[0] || x > GEDIK[1]) dis.kutu(x, 1.1, -7.65, x + 0.9, 1.6, -7.35);
   }
-  duvar('z', 53, -12.5, -7.5, [], 2.4, SUR);
-  engel(57, -12.1, 63, -9.9, 2.4, SUR); engel(65, -12.1, 71, -9.9, 2.4, SUR);
+  duvar('z', 53, -12.5, -7.5, [], 2.4, sur);
+  engel(57, -12.1, 63, -9.9, 2.4, sur); engel(65, -12.1, 71, -9.9, 2.4, sur);
   // İki nöbetçinin arasındaki güvenli cep
-  duvar('z', 74.3, -9.5, -7.5, [], 2.4, SUR);
-  duvar('z', 76, -14.5, -9.5, [], 2.4, SUR);
-  engel(82, -12.1, 88, -9.9, 2.4, SUR); engel(90, -12.1, 96, -9.9, 2.4, SUR);
+  duvar('z', 74.3, -9.5, -7.5, [], 2.4, sur);
+  duvar('z', 76, -14.5, -9.5, [], 2.4, sur);
+  engel(82, -12.1, 88, -9.9, 2.4, sur); engel(90, -12.1, 96, -9.9, 2.4, sur);
+  dis.bitir(sahne);
 
   // ---------- Sarnıç ----------
-  zemin(102, -18, 120, -5, 0x4a5257);
   duvar('z', 102, -18, -5, [[-9.5, -7.5]]);
   duvar('x', -18, 102, 120); duvar('x', -5, 102, 120);
   duvar('z', 117, -18, -5, [[-11.6, -10.4]]);
   duvar('z', 120, -18, -5);
-  engel(106, -15.5, 112.5, -10.5, 0.35, 0x59666b);
-  kutu(106.2, -15.3, 112.3, -10.7, 0.04, 0x2f7fa8, 0.35);
-  for (const x of [105, 109.2, 113.4]) for (const z of [-9.3, -16.7]) engel(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 3, 0x6c777c);
+  yuvarlak(HAVUZ.x, HAVUZ.z, HAVUZ.r, 0.35);
+  for (const x of [105, 109.2, 113.4]) for (const z of [-9.3, -16.7]) engel(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 3);
+  sarnicKur(sahne);
 
-  for (const [renk, geolar] of parcalar) {
-    sahne.add(new THREE.Mesh(mergeGeometries(geolar), new THREE.MeshLambertMaterial({ color: renk })));
+  // Yuvarlak havuz: üç kutuluk çarpışma
+  function yuvarlak(x, z, r, h) {
+    for (const [a, b] of [[1, 0.42], [0.75, 0.75], [0.42, 1]]) engel(x - r * a, z - r * b, x + r * a, z + r * b, h);
   }
 }
 
@@ -118,7 +119,7 @@ export function kapiKur(sahne, ad, x, z, dikey, renk) {
   const kanat = nesne(ad, [1.2, 2.2, 0.15], renk);
   kanat.position.x = 0.6;
   grup.add(kanat);
-  grup.position.set(dikey ? x : x - 0.6, 0, dikey ? z + 0.6 : z);
+  grup.position.set(dikey ? x : x - 0.6, zeminY(x, z), dikey ? z + 0.6 : z);
   const kapaliAci = dikey ? Math.PI / 2 : 0;
   sahne.add(grup);
   const e = dikey
@@ -187,9 +188,4 @@ export function isin(a, b) {
 // Taş düşebilecek boş zemin mi?
 export function bosMu(x, z, pay = 0.4) {
   return !engeller.some((e) => !e.acik && x > e.x0 - pay && x < e.x1 + pay && z > e.z0 - pay && z < e.z1 + pay);
-}
-
-// Yalnız görüntü için zemin yüksekliği (basamaklar). Çarpışma ve görüş iki boyutludur.
-export function zeminY(x, z) {
-  return 0;
 }
