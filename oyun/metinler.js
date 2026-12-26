@@ -11,6 +11,7 @@ export const KONUSMA = {
     { kim: 'Gardiyan', soz: 'Bırak... seni öldürürüm!', sn: 3 },
   ],
   sonNobetci: [{ kim: NOBETCI, soz: 'Surlara! Herkes surlara!', sn: 2.8, siddet: 0.55 }],
+  alarm: [{ kim: NOBETCI, soz: 'Çilingir takımı kayıp! Zindanı arayın!', sn: 3.4, siddet: 0.8 }],
   uymadi: [{ kim: BIZ, soz: 'Buranın anahtarı değil bu.', sn: 2.4 }],
   secim: [{ kim: BIZ, soz: 'Kardeşim... o da burada.', sn: 2.6 }], // seçim ekranı bu bitince açılır
   suphe: [{ kim: NOBETCI, soz: 'Kim var orada?', sn: 2 }],

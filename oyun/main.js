@@ -448,6 +448,7 @@ const etkilesimler = [
       if (!sonNobetci.bitti) return arayuz.ileti('Önce saklan! Son nöbetçi geçmeden olmaz.');
       durum.anahtar3 = true;
       alarm.baslat();
+      arayuz.konus(KONUSMA.alarm); // ipucu bu bağırıştan sonra gösterilir
       cilingirNesnesi.visible = false;
       sesCal('anahtar');
       arayuz.ileti(!durum.anahtar2 ? 'Kandilin arkasında bir çilingir seti! Şimdi ışık sızan yan hücredeki anahtarı bul.'
@@ -822,7 +823,7 @@ cizici.setAnimationLoop((simdi) => {
   parilti.guncelle(dt);
   avlu.guncelle(dt, oyuncu.position.x);
   havayiAyarla(dt);
-  if (alarm.guncelle(dt, kip, oyuncu.position)) arayuz.ileti('Kale kapısının parmaklığı iniyor! Artık tek yol surlar.', 5);
+  alarm.guncelle(dt, kip, oyuncu.position);
   // Mini oyun sürerken kamera onundur
   if (mini) miniKare(Math.min(dt, 0.1));
   else if (kip === 'son' && sonSahne.veda) sonSahne.veda.kameraKur();
