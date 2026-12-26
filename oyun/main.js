@@ -10,6 +10,7 @@ import { Taslar } from './taslar.js';
 import { kaleKur } from './kale.js';
 import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
+import { KONUSMA, SON } from './metinler.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
 import cilingir from '../mini-oyunlar/cilingir.js';
 import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
@@ -456,7 +457,7 @@ const etkilesimler = [
       odaKirildi = true;
       kapilar.oda.ayarla(true);
       sesCal('kapi');
-      arayuz.ileti('Kapı kırıldı! Kız kardeşin içeride.');
+      arayuz.konus(KONUSMA.kapiKirildi);
     },
   },
   {
@@ -467,8 +468,7 @@ const etkilesimler = [
       iz = [];
       gorevKaydet('oda');
       isigiAyarla();
-      parilti.ayarla(true, true);
-      arayuz.ileti('Kız kardeşin: "Bu kalenin harcına süt katmışlar. Gizli geçide giden yolda duvar parlarmış, derlerdi... Bak, parlıyor! Onu takip edelim."', 10);
+      arayuz.konus(KONUSMA.efsane, (i) => { if (i === 1) parilti.ayarla(true, true); });
     },
   },
   {
@@ -495,10 +495,10 @@ function yakinEtkilesim() {
 // ---------- Son sahne ----------
 function sonSahneyiBaslat() {
   kip = 'son';
-  sonSahne = { t: 0, kurtardi: true, kapandi: false };
+  sonSahne = { t: 0, kurtardi: true, konustu: false, kapandi: false };
   kapilar.gecit.ayarla(true);
   sesCal('kapi');
-  arayuz.ileti('2. anahtar uydu! Kız kardeşin geçitten kaçıyor. Kapıyı kapatıp gardiyanları oyala!', 6);
+  arayuz.ileti('2. anahtar uydu! Ama gardiyanlar geliyor.', 2.4);
   finalGardiyanlari.forEach((n, i) => { n.visible = true; n.position.set(103 - i, 0, -8.8 + i * 0.8); });
 }
 
@@ -506,18 +506,17 @@ function sonSahneyiIlerlet(dt) {
   const s = sonSahne;
   s.t += dt;
   if (!s.kurtardi) return gediktenKac(dt);
-  if (s.t < 2) yuruterekGotur(kardes, 119.2, -11, 3.5, dt);
-  if (s.t >= 2 && !s.kapandi) { s.kapandi = true; kapilar.gecit.ayarla(false); sesCal('kapi'); }
-  finalGardiyanlari.forEach((n, i) => {
+  if (s.t < 2.4) yuruterekGotur(kardes, 119.2, -11, 3.5, dt);
+  if (s.t >= 2.4 && !s.konustu) { s.konustu = true; kardes.rotation.y = -DOGU; arayuz.konus(KONUSMA.veda); }
+  if (s.t >= 5.4 && !s.kapandi) { s.kapandi = true; kapilar.gecit.ayarla(false); sesCal('kapi'); }
+  if (s.t > 4) finalGardiyanlari.forEach((n, i) => {
     const ilkDurak = n.position.x < 114.4;
     if (ilkDurak) yuruterekGotur(n, 114.6, -7.4 + i * 0.8, 5.5, dt);
     else yuruterekGotur(n, 114.8 + i * 0.9, -10.6 + i * 1.6, 4.5, dt);
   });
   if (s.kapandi) oyuncu.rotation.y = -DOGU;
-  if (s.t < 4.5) return;
-  bitisEkrani('son-feda', 'Kız kardeşin kurtuldu', [
-    'Kapıyı arkasından kapattın ve gardiyanları tek başına oyaladın.',
-    'O, sarnıcın altındaki geçitten özgürlüğe çıktı. Sen Harput Kalesi\'nde kaldın.', kalanYazisi()]);
+  if (s.t < 8.6) return;
+  bitisEkrani('son-feda', SON.feda.baslik, [...SON.feda.yazilar, kalanYazisi()]);
 }
 
 function kalanYazisi() {
@@ -531,9 +530,7 @@ function gediktenKac(dt) {
   yuruterekGotur(oyuncu, (GEDIK.x0 + GEDIK.x1) / 2, -0.8, 2.6, dt);
   oyuncu.position.y = disariY(oyuncu.position.z);
   if (sonSahne.t < 2.6) return;
-  bitisEkrani('son-kacis', 'Kaçtın', [
-    'Surdaki gedikten tek başına çıktın, özgürsün. Kız kardeşin Harput Kalesi\'nde kaldı.',
-    'Cebinde, hangi kapıyı açtığını hiç öğrenemediğin bir anahtar kaldı.', kalanYazisi()]);
+  bitisEkrani('son-kacis', SON.kacis.baslik, [...SON.kacis.yazilar, kalanYazisi()]);
 }
 
 function yuruterekGotur(n, x, z, hiz, dt) {
@@ -641,7 +638,7 @@ function gorevMetni() {
       if (!durum.secim) return 'Işığı takip et';
       if (durum.secim === 'kac') return 'Işığı takip et, surlara çık';
       return kapilar.oda.acikMi() ? 'Kız kardeşini kurtar' : 'Gardiyan odasının kapısını kır';
-    case 'oda': return 'Parlayan duvarı takip et';
+    case 'oda': return parilti.grup.visible ? 'Parlayan duvarı takip et' : 'Kız kardeşini dinle';
     case 'surlar':
       if (durum.secim === 'kurtar') return 'Parlayan duvarı takip et, nöbetçilere görünme';
       return gedik.acik ? 'Gedikten kaç!' : 'Nöbetçilere görünmeden surlar boyunca ilerle';

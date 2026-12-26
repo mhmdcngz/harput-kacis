@@ -30,10 +30,44 @@ export function ustuYaz(durum, gorev) {
 }
 
 let iletiSayaci;
+let konusmalar = []; // sırada bekleyen sözler
+let konusuluyor = false;
+let bekleyenIleti = null; // konuşma sürerken gelen son ileti, konuşma bitince gösterilir
+
+// Boş metin her şeyi (sıradaki konuşmalar dahil) siler.
 export function ileti(metin, saniye = 5) {
+  if (!metin) {
+    clearTimeout(iletiSayaci);
+    konusmalar = [];
+    konusuluyor = false;
+    bekleyenIleti = null;
+    yaz(al('ileti'), '');
+    return;
+  }
+  if (konusuluyor) { bekleyenIleti = [metin, saniye]; return; }
   clearTimeout(iletiSayaci);
   yaz(al('ileti'), metin);
   iletiSayaci = setTimeout(() => yaz(al('ileti'), ''), saniye * 1000);
+}
+
+// sozler: metinler.js'teki gibi [{ kim, soz, sn }]. basla(i): i. söz ekrana gelince çağrılır.
+export function konus(sozler, basla) {
+  konusmalar.push(...sozler.map((s, i) => ({ ...s, basla: () => basla?.(i) })));
+  if (!konusuluyor) sonrakiSoz();
+}
+function sonrakiSoz() {
+  clearTimeout(iletiSayaci);
+  const s = konusmalar.shift();
+  konusuluyor = !!s;
+  if (!s) {
+    yaz(al('ileti'), '');
+    if (bekleyenIleti) ileti(...bekleyenIleti);
+    bekleyenIleti = null;
+    return;
+  }
+  yaz(al('ileti'), `${s.kim}: “${s.soz}”`);
+  iletiSayaci = setTimeout(sonrakiSoz, s.sn * 1000);
+  s.basla();
 }
 
 let bolumSayaci;
