@@ -249,7 +249,11 @@ export function kilitTak(THREE, kapi) {
 }
 
 // ---------- Sesler (dosya istemez, kodla üretilir) ----------
+// Tarayıcı ses bağlamı açamazsa oyun sessiz sürer
 function sesKur() {
+  try { return sesleriKur(); } catch { return new Proxy({}, { get: () => () => {} }); }
+}
+function sesleriKur() {
   const b = new AudioContext();
   b.resume().catch(() => {});
   const gurultu = b.createBuffer(1, b.sampleRate, b.sampleRate);
