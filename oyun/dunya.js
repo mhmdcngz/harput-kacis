@@ -1,6 +1,7 @@
 // Harita, çarpışma ve görüş hesabı. Oyuncunun yolu:
 // hücre -> koridor (köşeden kuzeye döner) -> avlu (kuzeyinde gardiyan odası) -> surlar -> sarnıç
 import * as THREE from 'three';
+import { avluKur } from './avlu.js';
 import { nesne } from './varliklar.js';
 import { RENK } from './doku.js';
 import { disMekan, zindanKur, sarnicKur, zeminY, HAVUZ, KUCUK_HAVUZLAR } from './ic-mekan.js';
@@ -75,7 +76,8 @@ export function dunyaKur(sahne) {
   zindanKur(sahne);
 
   // ---------- Bölüm 2: Avlu ve gardiyan odası ----------
-  duvar('x', -6, 22, 50, [], 3, sur);
+  engel(21.85, -6.15, 50.15, -5.85, 3); // 36-40 arası yıkık, onu avlu.js çizer
+  sur(21.85, -6.15, 36, -5.85, 3); sur(40.3, -6.15, 50.15, -5.85, 3);
   duvar('x', -30, 22, 50, [[35.4, 36.6]], 3, sur, lento);
   duvar('z', 50, -30, -6, [[-11.5, -9.5]], 3, sur);
   duvar('z', 33, -35, -30, [], 3, sur); duvar('z', 39, -35, -30, [], 3, sur); duvar('x', -35, 33, 39, [], 3, korkuluk);
@@ -85,8 +87,10 @@ export function dunyaKur(sahne) {
   engel(33.3, -29.2, 34.3, -27.9, 1.5, dis.ficilar); // odanın önündeki fıçılar
   engel(39, -29.2, 41.6, -27.9, 1.5, dis.araba);
   engel(46.9, -16.2, 48.6, -14.6, 1.5, dis.araba); // surlara yakın araba
-  engel(24, -28, 25.2, -26.8, 1.4, dis.sandiklar); engel(26.4, -9, 27.8, -7.6, 1.4, dis.ficilar);
+  engel(26.2, -8.2, 27.6, -6.8, 1.4, dis.ficilar);
   engel(40.6, -14.4, 41.8, -13.2, 1.5, dis.sandiklar);
+
+  const avlu = avluKur(sahne, engel, dis.yiginlar);
 
   // ---------- Bölüm 3: Surlar ----------
   const ilk = engeller.length;
@@ -112,6 +116,7 @@ export function dunyaKur(sahne) {
   yuvarlak(HAVUZ.x, HAVUZ.z, HAVUZ.r, 0.35);
   for (const x of [105, 109.2, 113.4]) for (const z of [-9.3, -16.7]) engel(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 3);
   sarnicKur(sahne);
+  return { avlu };
 
   // Yuvarlak havuz: üç kutuluk çarpışma
   function yuvarlak(x, z, r, h) {

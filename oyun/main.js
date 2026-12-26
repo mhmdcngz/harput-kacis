@@ -78,7 +78,7 @@ function boyutla() {
 addEventListener('resize', boyutla);
 boyutla();
 
-dunyaKur(sahne);
+const { avlu } = dunyaKur(sahne);
 const disarisi = new THREE.Group(); // şehir, kuşatma, gökyüzü; kapalı yerlerde çizilmez
 sahne.add(disarisi);
 kaleKur(disarisi);
@@ -751,6 +751,7 @@ cizici.setAnimationLoop((simdi) => {
   if (kip !== 'secim') isikYolu.guncelle(dt, oyuncu.position, !!mini);
   anahtarIsigi(simdi / 1000);
   parilti.guncelle(dt);
+  avlu.guncelle(dt, oyuncu.position.x);
   havayiAyarla(dt);
   // Mini oyun sürerken kamera onundur
   if (mini) miniKare(Math.min(dt, 0.1));

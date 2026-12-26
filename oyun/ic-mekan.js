@@ -353,6 +353,7 @@ export function disMekan() {
     }
   }
   return {
+    yiginlar: { tas, toprak, esya },
     duvar,
     kutu: (x0, y0, z0, x1, y1, z1, renk = RENK.sur) => tas.kutu(x0, y0, z0, x1, y1, z1, renk, tasTonu),
     ficilar: (...a) => ficilar(esya, ...a),
