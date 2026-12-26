@@ -19,7 +19,7 @@ import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
 import final from '../mini-oyunlar/final.js';
 import { kardesTakibi } from '../mini-oyunlar/kiz-kardes.js';
 
-const YURUME_HIZI = 4;
+const KOSMA_HIZI = 4.2, YURUME_HIZI = 1.9; // Shift basılıyken yürür
 const GORUS_ACISI = 65;
 const KUZEY = Math.PI, DOGU = Math.PI / 2;
 
@@ -189,6 +189,7 @@ function dunyayiDurumaGoreKur() {
   kamera.fov = GORUS_ACISI;
   kamera.updateProjectionMatrix();
   kameraDonusu = null;
+  hizVektoru.set(0, 0, 0);
   tuslar.clear();
   kamerayiYerlestir();
 }
@@ -302,6 +303,7 @@ function yeriniSakla(kok) {
 
 // hedef: mini oyunun ilgili olduğu 3D nesne (kapı ya da gardiyan)
 async function miniOyun(baslat, hedef) {
+  hizVektoru.set(0, 0, 0);
   const bu = oturum;
   kip = 'mini';
   tuslar.clear();
@@ -543,7 +545,7 @@ function yuruterekGotur(n, x, z, hiz, dt) {
   n.position.x += (dx / u) * adim;
   n.position.z += (dz / u) * adim;
   n.position.y = zeminY(n.position.x, n.position.z);
-  n.rotation.y = Math.atan2(dx, dz);
+  aciyaDon(n, Math.atan2(dx, dz), 12, dt);
 }
 
 // ---------- Girdi ----------
@@ -570,22 +572,31 @@ addEventListener('mousemove', (olay) => {
 });
 
 // ---------- Güncelleme ----------
+const hizVektoru = new THREE.Vector3(), istenenHiz = new THREE.Vector3();
 function yuru(dt) {
   if (tuslar.has('ArrowLeft')) kameraYonu += 2 * dt;
   if (tuslar.has('ArrowRight')) kameraYonu -= 2 * dt;
   const ileri = tuslar.has('KeyW') - tuslar.has('KeyS');
   const sag = tuslar.has('KeyD') - tuslar.has('KeyA');
-  if (!ileri && !sag) return;
   const s = Math.sin(kameraYonu), c = Math.cos(kameraYonu);
-  const boy = Math.hypot(ileri, sag);
-  const x = (s * ileri - c * sag) / boy, z = (c * ileri + s * sag) / boy;
-  oyuncu.position.x += x * YURUME_HIZI * dt;
-  oyuncu.position.z += z * YURUME_HIZI * dt;
+  istenenHiz.set(s * ileri - c * sag, 0, c * ileri + s * sag);
+  if (ileri || sag) {
+    istenenHiz.setLength(tuslar.has('ShiftLeft') || tuslar.has('ShiftRight') ? YURUME_HIZI : KOSMA_HIZI);
+    aciyaDon(oyuncu, Math.atan2(istenenHiz.x, istenenHiz.z), 11, dt);
+  }
+  // Kalkış ve duruş yumuşak
+  hizVektoru.lerp(istenenHiz, 1 - Math.exp(-(ileri || sag ? 11 : 15) * dt));
+  if (hizVektoru.lengthSq() < 0.0025) { hizVektoru.set(0, 0, 0); return; }
+  const { x, z } = oyuncu.position;
+  oyuncu.position.addScaledVector(hizVektoru, dt);
   carpistir(oyuncu.position);
+  hizVektoru.set((oyuncu.position.x - x) / dt, 0, (oyuncu.position.z - z) / dt).clampLength(0, KOSMA_HIZI); // duvarda hız kesilir
   oyuncu.position.y = zeminY(oyuncu.position.x, oyuncu.position.z);
-  const hedefAci = Math.atan2(x, z);
-  const fark = Math.atan2(Math.sin(hedefAci - oyuncu.rotation.y), Math.cos(hedefAci - oyuncu.rotation.y));
-  oyuncu.rotation.y += fark * Math.min(1, 14 * dt);
+}
+
+function aciyaDon(n, aci, hiz, dt) {
+  const fark = aci - n.rotation.y;
+  n.rotation.y += Math.atan2(Math.sin(fark), Math.cos(fark)) * (1 - Math.exp(-hiz * dt));
 }
 
 function bolgeleriDenetle() {
@@ -763,7 +774,7 @@ dunyayiDurumaGoreKur();
 arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
   '1122. Kız kardeşinle birlikte esir düştün. Gözünü Harput Kalesi\'nin zindanında açtın.',
   'Kale kuşatma altında. Nöbetçiler surlara koşuyor, 10 dakikan var.',
-  '<b>WASD</b> yürü · <b>Fare</b> ya da <b>ok tuşları</b> bak · <b>E</b> etkileşim',
+  '<b>WASD</b> koş · <b>Shift</b> yavaş yürü · <b>Fare</b> ya da <b>ok tuşları</b> bak · <b>E</b> etkileşim',
 ], 'Başla', yeniOyun);
 
 // Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
