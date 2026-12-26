@@ -15,7 +15,6 @@ Takım: LocalHost · 26 Aralık 2026 · Hikâye: `oyun-fikri.md`
 - [x] Tuşlar: WASD yürüme, E etkileşim, fare mini oyunlar
 - [x] GitHub deposu: https://github.com/mhmdcngz/harput-kacis (birleştirme Kişi 1'de)
 - [ ] Depo şu an gizli. GitHub Pages kullanılacaksa 16:00'dan önce herkese açın ya da itch.io'ya yükleyin
-- [ ] Görevliye sorun: Kız kardeşin kaçması kazanma sayılır mı?
 
 ---
 
@@ -26,9 +25,9 @@ Takım: LocalHost · 26 Aralık 2026 · Hikâye: `oyun-fikri.md`
 ### Kişi 1: Oyunun iskeleti · Kim: ________
 - [ ] Karakterin yürümesi ve duvarlara çarpması
 - [ ] Bölümler ve aralarındaki geçiş
-- [ ] Üç anahtar ve kapılar
+- [ ] Üç anahtar ve kapılar (3. anahtar çilingir seti)
 - [ ] Nöbetçi: sabit yolda yürür, görünce yakalar
-- [ ] Geri sayım
+- [ ] Geri sayım (10 dakika)
 - [ ] Kaybedince siyah ekran ve görev başına dönüş
 - [ ] Yayınlama: bağlantı ve ZIP
 
