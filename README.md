@@ -77,6 +77,8 @@ git push
 
 `npm run build`, sonuç `dist/` klasöründe. `npm run preview` ile denenir (http://localhost:4173). `dist/` klasörü ZIP yapılınca `index.html` çift tıklayarak da açılır.
 
+İnternetteki sürüm `npm run build:web` ile `dist-web/` klasörüne derlenir: modeller küçültülmüş ayrı dosyalardır, kesilen indirme yeniden denenir. Bu klasör çift tıklayarak açılmaz, ZIP için `dist/` kullanın.
+
 ## Hangi klasör kimin?
 
 | Klasör | Sahibi |

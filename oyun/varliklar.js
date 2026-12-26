@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as iskeletliKopya } from 'three/addons/utils/SkeletonUtils.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { indir } from './indir.js';
 
 // modeller/, sesler/ ve gorseller/ içindeki her dosya derlemeye kendiliğinden girer.
 const dosyalar = import.meta.glob(
@@ -35,7 +37,36 @@ export function sesleriDurdur() {
   Object.values(sesler).forEach((ses) => ses.pause());
 }
 
-const yukleyici = new GLTFLoader();
+const yukleyici = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+
+// ---------- Model indirme ----------
+// Web sürümünde modeller ayrı dosyadır (npm run build:web). Önce ilk bölümün modelleri iner;
+// onlar hazır olunca yükleme ekranı (oyun/yukleyici.js) kalkar, kalanlar arkada iner.
+const ILK_MODELLER = ['oyuncu', 'gardiyan', 'mahkum', 'hucre-kapisi'];
+// Kalanlar oyuncunun karşısına çıkış sırasıyla, birer birer iner.
+const SONRAKI_MODELLER = ['nobetci', 'zindan-kapisi', 'masa', 'kandil', 'cilingir-seti', 'kiz-kardes', 'oda-kapisi', 'mancinik', 'gecit-kapisi'];
+const ekran = window.harputYukleme; // yalnız web sürümünde var
+const okunanlar = {}; // aynı dosya bir kez iner
+
+const oku = (ad) => (okunanlar[ad] ??= indir(varlikYolu(`modeller/${ad}.glb`)).then((veri) => yukleyici.parseAsync(veri, '')));
+const ilkler = ILK_MODELLER.filter((ad) => varlikYolu(`modeller/${ad}.glb`));
+const ilkHazir = !ekran ? Promise.resolve() : new Promise((coz) => {
+  const basla = () => Promise.all(ilkler.map((ad) => oku(ad).then(() => ekran.modelIndi(ad, ilkler.length))))
+    .then(() => { ekran.bitti(); coz(); })
+    .catch((hata) => {
+      ilkler.forEach((ad) => okunanlar[ad]?.catch(() => { delete okunanlar[ad]; }));
+      ekran.hata(hata, basla);
+    });
+  setTimeout(basla); // oyunun kalanı kurulsun
+});
+let sira = ilkHazir;
+const siradakiler = {};
+const sirayaKoy = (ad) => (siradakiler[ad] ??= sira = sira.catch(() => {}).then(() => oku(ad)));
+if (ekran) SONRAKI_MODELLER.filter((ad) => varlikYolu(`modeller/${ad}.glb`)).forEach((ad) => sirayaKoy(ad).catch(() => {}));
+function modelOku(ad) {
+  if (!ekran) return oku(ad);
+  return ilkler.includes(ad) ? ilkHazir.then(() => oku(ad)) : sirayaKoy(ad);
+}
 const canlandiricilar = new Set();
 const yuklenenler = {}; // aynı model bir kez okunur, geometri ve doku paylaşılır
 
@@ -52,7 +83,7 @@ export function nesne(ad, [en, boy, derinlik], renk) {
 
   const yol = varlikYolu(`modeller/${ad}.glb`);
   if (yol) {
-    (yuklenenler[ad] ??= yukleyici.loadAsync(yol)).then((gltf) => {
+    (yuklenenler[ad] ??= modelOku(ad)).then((gltf) => {
       const model = iskeletliKopya(gltf.scene);
       model.traverse((n) => { n.userData.paylasilan = true; });
       const sinir = new THREE.Box3().setFromObject(model);
@@ -143,7 +174,7 @@ export async function modelAl(ad) {
   const yol = varlikYolu(`modeller/${ad}.glb`);
   if (!yol) return null;
   try {
-    return (await yukleyici.loadAsync(yol)).scene;
+    return (await modelOku(ad)).scene.clone();
   } catch (hata) {
     console.warn(`${ad}.glb yüklenemedi, kutu gösteriliyor`, hata);
     return null;
