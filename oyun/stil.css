@@ -39,8 +39,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #uyari div { inset: 0; opacity: 0; box-shadow: inset 0 0 14vmin 4vmin #d3260fbb; }
 #giris { position: fixed; inset: 0; z-index: 2147483647; background: #000; }
 #giris video { width: 100%; height: 100%; object-fit: contain; transition: opacity .5s; }
+#giris p { position: absolute; left: 10%; right: 10%; bottom: 9%; margin: 0; text-align: center; font: 600 clamp(17px, 2vw, 30px)/1.35 system-ui, sans-serif; color: #fff6e2; text-shadow: 0 0 6px #000, 0 2px 4px #000; transition: opacity .3s; }
 #giris button { position: absolute; right: 24px; bottom: 24px; padding: .5em 1.6em; font: 700 18px system-ui, sans-serif; color: #f2e8d5; background: #000a; border: 2px solid #f2c66d; border-radius: 6px; cursor: pointer; }
-#giris.karar video, #giris.karar button { opacity: 0; }
+#giris.karar video, #giris.karar p, #giris.karar button { opacity: 0; }
 #giris.sonen { opacity: 0; pointer-events: none; transition: opacity .6s; }
 #ekran .ust { margin: 0 0 .4em; font-weight: 700; letter-spacing: .3em; text-indent: .3em; opacity: .75; }
 #ekran[data-ad=son-feda] .ust { font-size: 1.35em; color: #b9e58c; opacity: 1; }

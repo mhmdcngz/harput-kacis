@@ -12,7 +12,7 @@ import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
 import { KONUSMA, SON } from './metinler.js';
 import { Veda } from './veda.js';
-import { girisOynat } from './giris.js';
+import { girisOynat, girisOynuyor } from './giris.js';
 import { TakipKamerasi } from './kamera.js';
 import { Durus } from './durus.js';
 import { Uyari } from './uyari.js';
@@ -829,6 +829,7 @@ function kamerayiYerlestir(dt = 1) {
 
 let onceki = performance.now();
 cizici.setAnimationLoop((simdi) => {
+  if (girisOynuyor()) { onceki = simdi; return; }
   // Sekme arkadayken oyun durur; yavaş bilgisayarda küçük adımlara bölünür.
   const dt = Math.min((simdi - onceki) / 1000, 0.25);
   let kalan = dt;
