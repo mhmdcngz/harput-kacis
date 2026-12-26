@@ -18,10 +18,12 @@ export const KONUSMA = {
 const BIR_KISI = 'O gece Harput\'tan bir kişi kaçtı.';
 export const SON = {
   feda: {
+    ust: 'KAZANDIN',
     baslik: 'Kız kardeşin kurtuldu',
     yazilar: ['Kapıyı arkasından kapattın ve gardiyanları tek başına oyaladın.', BIR_KISI],
   },
   kacis: {
+    ust: 'Oyun bitti',
     baslik: 'Kaçtın',
     yazilar: [
       'Surdaki gedikten tek başına çıktın. Kız kardeşin Harput Kalesi\'nde kaldı.',

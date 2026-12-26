@@ -153,6 +153,7 @@ let surYarisi = false; // ilk sur nöbetçisi geçildi: kaybedince aradaki cepte
 const takipKamerasi = new TakipKamerasi(kamera, oyuncu);
 const uyari = new Uyari(sahne, [sonNobetci, ...nobetciler]);
 const takip = kardesTakibi({ kardes, oyuncu, konus: arayuz.konus });
+let escBasildi = false; // son mini oyundan Esc ile mi çıkıldı
 let mini = null; // süren mini oyun: { iptal, kareler, grup, geriAl, hata }
 let kameraDonusu = null; // mini oyundan sonra kendi kameramıza yumuşak dönüş
 let sonSahne = null;
@@ -273,7 +274,7 @@ function kaybet(neden, gorev = durum.sonGorev) {
   }, 2200);
 }
 
-function bitisEkrani(ad, baslik, paragraflar) {
+function bitisEkrani(ad, baslik, paragraflar, ust) {
   oturum++;
   kip = 'ekran';
   miniBitir();
@@ -284,7 +285,7 @@ function bitisEkrani(ad, baslik, paragraflar) {
   arayuz.karart(null);
   document.exitPointerLock?.();
   sesleriDurdur();
-  arayuz.ekranAc(ad, baslik, paragraflar, 'Baştan oyna', yeniOyun);
+  arayuz.ekranAc(ad, baslik, paragraflar, 'Baştan oyna', yeniOyun, ust);
 }
 
 // ---------- Mini oyunlar ----------
@@ -305,6 +306,7 @@ function yeriniSakla(kok) {
 // hedef: mini oyunun ilgili olduğu 3D nesne (kapı ya da gardiyan)
 async function miniOyun(baslat, hedef) {
   hizVektoru.set(0, 0, 0);
+  escBasildi = false;
   const bu = oturum;
   kip = 'mini';
   tuslar.clear();
@@ -447,7 +449,7 @@ const etkilesimler = [
       if (!durum.anahtar3) return arayuz.ileti('Bu anahtar uymuyor. Kapının yanındaki masaya bak.');
       gorevKaydet('zindan-kapisi');
       const sonuc = await miniOyun(cilingir, kapilar.zindan.grup);
-      if (sonuc === 'basarisiz') return kaybet('Kilit açılmadı.');
+      if (sonuc === 'basarisiz') return kaybet(escBasildi ? 'Vazgeçtin.' : 'Maymuncuk kırıldı.');
       if (sonuc !== 'basarili') return;
       kapilar.zindan.ayarla(true);
       sesCal('kapi');
@@ -521,7 +523,7 @@ function sonSahneyiBaslat() {
 function sonSahneyiIlerlet(dt) {
   sonSahne.t += dt;
   if (!sonSahne.veda) return gediktenKac(dt);
-  if (sonSahne.veda.ilerle(dt)) bitisEkrani('son-feda', SON.feda.baslik, [...SON.feda.yazilar, kalanYazisi()]);
+  if (sonSahne.veda.ilerle(dt)) bitisEkrani('son-feda', SON.feda.baslik, [...SON.feda.yazilar, kalanYazisi()], SON.feda.ust);
 }
 
 function kalanYazisi() {
@@ -535,7 +537,7 @@ function gediktenKac(dt) {
   yuruterekGotur(oyuncu, (GEDIK.x0 + GEDIK.x1) / 2, -0.8, 2.6, dt);
   oyuncu.position.y = disariY(oyuncu.position.z);
   if (sonSahne.t < 2.6) return;
-  bitisEkrani('son-kacis', SON.kacis.baslik, [...SON.kacis.yazilar, kalanYazisi()]);
+  bitisEkrani('son-kacis', SON.kacis.baslik, [...SON.kacis.yazilar, kalanYazisi()], SON.kacis.ust);
 }
 
 function yuruterekGotur(n, x, z, hiz, dt) {
@@ -552,6 +554,7 @@ function yuruterekGotur(n, x, z, hiz, dt) {
 // ---------- Girdi ----------
 const tuslar = new Set();
 addEventListener('keydown', (olay) => {
+  if (kip === 'mini' && olay.key === 'Escape') escBasildi = true;
   if (kip !== 'oyna') return;
   if (olay.code.startsWith('Arrow') || olay.code === 'Space') olay.preventDefault();
   tuslar.add(olay.code);
