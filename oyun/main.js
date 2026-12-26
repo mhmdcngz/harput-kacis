@@ -50,8 +50,9 @@ const HAVA = {
 function havayiAyarla(dt) {
   const { x } = oyuncu.position;
   const acikta = kip === 'manzara' || (x > 22 && x < 102);
-  disarisi.visible = acikta;
-  if (acikta) {
+  // Açık kapıdan ve sarnıç girişinden bakınca da şehir ve gök görünür
+  disarisi.visible = acikta || (x > 19 && x <= 22 && oyuncu.position.z < -12) || (x >= 102 && x < 117.5);
+  if (disarisi.visible) {
     const g = manzara.guncelle(dt, 1 - durum.kalanSure / TOPLAM_SURE, oyuncu.position);
     HAVA.disari.sis.copy(g.sis);
     HAVA.disari.gok = 1.55 + 0.4 * g.isik;
@@ -610,6 +611,7 @@ function bolgeleriDenetle() {
     if (durum.secim === 'kurtar' && !durum.kardesYaninda && x > 48.6 && x < 50 && z > -12 && z < -9) arayuz.ileti('Kız kardeşini bırakıp gidemezsin.', 2);
     if (durum.secim === 'kac' && !gedik.basladi && x > 97.2 && x < 102) {
       gedik.baslat();
+      taslar.sifirla(); // havadaki taş ve işareti donup kalmasın
       arayuz.ileti('Dikkat! Mancınık taşı geliyor!', 3);
     }
     if (gedik.acik && z > -7.4 && x > 98 && x < 102.5) { kip = 'son'; sonSahne = { t: 0 }; tuslar.clear(); arayuz.ileti(''); return; }

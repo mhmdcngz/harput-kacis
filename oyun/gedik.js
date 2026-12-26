@@ -18,7 +18,6 @@ export class Gedik {
     this.duvar = kutu(GEDIK.x0, GEDIK.x1, 0, 1.1, -7.65, -7.35, RENK.sur);
     this.duvarEngeli = { x0: GEDIK.x0, x1: GEDIK.x1, z0: -7.65, z1: -7.35, h: 1.1 };
     this.kapak = kutu(101.9, 102.1, 0, 3, -9.6, -7.4, RENK.sur);
-    this.dam = kutu(101.9, 120.2, 2.95, 5.6, -18.2, -4.8, RENK.sur); // içerisi yukarıdan görünmesin
     this.kapakEngeli = { x0: 101.85, x1: 102.15, z0: -9.6, z1: -7.4, h: 3 };
     engeller.push(this.duvarEngeli, this.kapakEngeli);
 
@@ -61,7 +60,7 @@ export class Gedik {
   }
 
   sonuKapat(kapali) {
-    this.kapak.visible = this.dam.visible = kapali;
+    this.kapak.visible = kapali;
     this.kapakEngeli.acik = !kapali;
   }
 

@@ -1,6 +1,7 @@
 // Omuz arkasından takip kamerası. Duvara gelince oyuncuya yaklaşır; hiçbir zaman duvarın içine ya da üstüne çıkmaz.
 import * as THREE from 'three';
 import { isin, zeminY } from './dunya.js';
+import { tavanY } from './ic-mekan.js';
 
 const UZAKLIK = 3.1, OMUZ = 0.36, GOZ = 1.58;
 const PAY = 0.22;         // duvarla kamera arası
@@ -64,7 +65,9 @@ export class TakipKamerasi {
 
     kamera.position.copy(omuz).addScaledVector(ileri, -this.uzaklik);
     const yerden = zeminY(kamera.position.x, kamera.position.z) + 0.25;
-    if (kamera.position.y < yerden) kamera.position.y = yerden;
+    const k = kamera.position;
+    const tavan = k.x < 22 ? tavanY(k.x, k.z) - 0.25 : odada ? 2.6 : k.x > 101 && k.x < 103 ? 2.45 : Infinity;
+    k.y = Math.max(yerden, Math.min(tavan, k.y));
     bakis.copy(omuz).addScaledVector(ileri, 6);
     oyuncu.visible = this.uzaklik > GIZLE;
   }
