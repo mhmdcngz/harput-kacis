@@ -35,7 +35,7 @@ export class Nobetci {
     this.hedef = 1;
     this.konum = new THREE.Vector3(this.yol[0][0], 0, this.yol[0][1]);
     this.aci = Math.atan2(this.yol[1][0] - this.yol[0][0], this.yol[1][1] - this.yol[0][1]);
-    this.gorme = 0;
+    this.gorme = this.eskiGorme = 0;
     this.bitti = false;
     this.etkinlestir(etkin);
   }
@@ -101,6 +101,15 @@ export class Nobetci {
     const a = (i + 1) * 3, b = a + 3;
     const yan = (px, pz) => (n[b] - n[a]) * (pz - n[a + 2]) - (n[b + 2] - n[a + 2]) * (px - n[a]);
     return yan(x, z) * yan(gx, gz) >= 0;
+  }
+
+  // Oyuncuyu bir an görüp kaybettiyse true: "Kim var orada?" En çok 8 saniyede bir.
+  suphelendi() {
+    const kaybetti = this.eskiGorme > 0 && !this.gorme;
+    this.eskiGorme = this.gorme;
+    if (!kaybetti || performance.now() < (this.susma ?? 0)) return false;
+    this.susma = performance.now() + 8000;
+    return true;
   }
 
   // Oyuncu kısacık (0,3 sn) koninin içinde kalırsa ya da nöbetçiye değerse yakalanır.

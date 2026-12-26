@@ -576,6 +576,7 @@ export function manzaraKur(sahne) {
         g.rotation.y = m.ry;
         g.scale.setScalar(B);
         sahne.add(g);
+        m.model = g;
       }
     } else {
       const ahsap = 0x7a5230;
@@ -604,10 +605,11 @@ export function manzaraKur(sahne) {
       const m = liste[i];
       const t = (zaman + m.kayma) % m.sure;
       const u = (t - 0.3) / UCUS;
-      if (kol) {
-        const kalkik = t < 0.3 ? t / 0.3 : Math.max(0, 1 - (t - 1.2) / 5);
-        kol.setMatrixAt(i, koy(m.x, m.y + 3.6 * B, m.z, m.ry, B, B, B, -2.1 + 2.5 * Math.min(1, kalkik)));
-      }
+      // Kol 0,3 saniyede hedefe doğru savrulur, sonra yavaşça geriye çekilir
+      const kalkik = Math.min(1, t < 0.3 ? t / 0.3 : Math.max(0, 1 - (t - 1.2) / 5));
+      const kolAcisi = -2.1 + 2.5 * kalkik;
+      if (kol) kol.setMatrixAt(i, koy(m.x, m.y + 3.6 * B, m.z, m.ry, B, B, B, kolAcisi));
+      else if (m.kol ??= m.model.getObjectByName('kol')) m.kol.rotation.x = kolAcisi; // model yüklenince gelir
       const ucuyor = u > 0 && u < 1;
       const v = ucuyor ? u : 0;
       const bas = m.y + 9;

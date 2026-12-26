@@ -1,4 +1,5 @@
 import { gorselYolu } from './varliklar.js';
+import { soyle, sus, kalanSoz } from './konusma.js';
 
 const kok = document.getElementById('arayuz');
 kok.innerHTML = `
@@ -32,12 +33,15 @@ export function ustuYaz(durum, gorev) {
 let iletiSayaci;
 let konusmalar = []; // sırada bekleyen sözler
 let konusuluyor = false;
+let iletiBitis = 0; // ekrandaki iletinin kapanacağı an
 let bekleyenIleti = null; // konuşma sürerken gelen son ileti, konuşma bitince gösterilir
 
 // Boş metin her şeyi (sıradaki konuşmalar dahil) siler.
 export function ileti(metin, saniye = 5) {
   if (!metin) {
+    sus();
     clearTimeout(iletiSayaci);
+    iletiBitis = 0;
     konusmalar = [];
     konusuluyor = false;
     bekleyenIleti = null;
@@ -47,27 +51,45 @@ export function ileti(metin, saniye = 5) {
   if (konusuluyor) { bekleyenIleti = [metin, saniye]; return; }
   clearTimeout(iletiSayaci);
   yaz(al('ileti'), metin);
+  iletiBitis = performance.now() + saniye * 1000;
   iletiSayaci = setTimeout(() => yaz(al('ileti'), ''), saniye * 1000);
 }
 
-// sozler: metinler.js'teki gibi [{ kim, soz, sn }]. basla(i): i. söz ekrana gelince çağrılır.
-export function konus(sozler, basla) {
-  konusmalar.push(...sozler.map((s, i) => ({ ...s, basla: () => basla?.(i) })));
-  if (!konusuluyor) sonrakiSoz();
+// sozler: metinler.js'teki gibi [{ kim, soz, sn }]. basla(i): i. söz ekrana gelince,
+// bitince: son söz kapanınca çağrılır (ileti('') ile kesilirse çağrılmaz).
+export function konus(sozler, basla, bitince) {
+  konusmalar.push(...sozler.map((s, i) => ({ ...s, basla: () => basla?.(i), bitince: i === sozler.length - 1 ? bitince : null })));
+  if (konusuluyor) return;
+  // Söz, ekrandaki iletiyi silmesin: kalan süresi konuşmadan sonra gösterilir.
+  const kalan = (iletiBitis - performance.now()) / 1000;
+  if (kalan > 0.5) bekleyenIleti = [al('ileti').textContent, Math.max(kalan, 2)];
+  iletiBitis = 0;
+  sonrakiSoz();
 }
+// Yalnız o an kimse konuşmuyorsa söylenir.
+export function araSoz(sozler) { if (!konusuluyor) konus(sozler); }
 function sonrakiSoz() {
   clearTimeout(iletiSayaci);
   const s = konusmalar.shift();
   konusuluyor = !!s;
   if (!s) {
+    sus();
     yaz(al('ileti'), '');
     if (bekleyenIleti) ileti(...bekleyenIleti);
     bekleyenIleti = null;
     return;
   }
   yaz(al('ileti'), `${s.kim}: “${s.soz}”`);
-  iletiSayaci = setTimeout(sonrakiSoz, s.sn * 1000);
+  soyle(s.soz, 0, s.siddet);
+  iletiSayaci = setTimeout(sozuBitir, s.sn * 1000, false, s.bitince);
   s.basla();
+}
+
+// Ses yazıdan uzunsa yazı ses bitene kadar kalır (bir kez uzar ki takılan ses oyunu bekletmesin).
+function sozuBitir(uzadi, bitince) {
+  const kalan = uzadi ? 0 : kalanSoz();
+  if (kalan) iletiSayaci = setTimeout(sozuBitir, kalan * 1000 + 250, true, bitince);
+  else { sonrakiSoz(); bitince?.(); }
 }
 
 let bolumSayaci;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { durum, durumuSifirla, TOPLAM_SURE } from './durum.js';
 import { nesne, canlandir, sesCal, sesleriDurdur } from './varliklar.js';
-import { dunyaKur, kapiKur, carpistir, isin, bosMu, zeminY, engeller } from './dunya.js';
+import { dunyaKur, kapiKur, carpistir, gecitUzakligi, gecideHizala, bosMu, zeminY, engeller } from './dunya.js';
 import { IsikYolu, YOLLAR, SECIM_YERI } from './isik.js';
 import { Parilti } from './parilti.js';
 import { Gedik, GEDIK, disariY } from './gedik.js';
@@ -78,14 +78,14 @@ function boyutla() {
 addEventListener('resize', boyutla);
 boyutla();
 
-dunyaKur(sahne);
+const { avlu } = dunyaKur(sahne);
 const disarisi = new THREE.Group(); // şehir, kuşatma, gökyüzü; kapalı yerlerde çizilmez
 sahne.add(disarisi);
 kaleKur(disarisi);
 const manzara = manzaraKur(disarisi);
 const kapilar = {
   hucre: kapiKur(sahne, 'hucre-kapisi', 0, 0, false, 0x4a4f57),
-  zindan: kapiKur(sahne, 'zindan-kapisi', 22, -18.5, true, 0x7a4a22),
+  zindan: kapiKur(sahne, 'zindan-kapisi', 22, -18.5, true, 0x7a4a22, -1),
   oda: kapiKur(sahne, 'oda-kapisi', 36, -30, false, 0x7a4a22),
   gecit: kapiKur(sahne, 'gecit-kapisi', 117, -11, true, 0x55606a),
 };
@@ -158,7 +158,8 @@ let manzaraGorundu = false, manzaraZamani = 0; // surlara ilk çıkışta bir ke
 function dunyayiDurumaGoreKur() {
   const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 75.2, z: -8.6, yon: DOGU } : GOREVLER[durum.sonGorev];
   oyuncu.position.set(g.x, zeminY(g.x, g.z), g.z);
-  oyuncu.rotation.y = g.yon;
+  oyuncu.rotation.set(0, g.yon, 0);
+  kardes.rotation.set(0, g.yon, 0);
   kapilar.hucre.ayarla(gecildi('koridor'));
   kapilar.zindan.ayarla(gecildi('avlu'));
   kapilar.oda.ayarla(durum.kardesYaninda || odaKirildi);
@@ -204,6 +205,9 @@ function secimiSor() {
   arayuz.ipucu(null);
   arayuz.ileti('');
   document.exitPointerLock?.();
+  arayuz.konus(KONUSMA.secim, null, secimiAc);
+}
+function secimiAc() {
   arayuz.secimAc('Ne yapacaksın?', [
     { yazi: 'Kaç', deger: 'kac' },
     { yazi: 'Kız kardeşin burada, onu da kurtar', deger: 'kurtar' },
@@ -222,7 +226,7 @@ function secimiSor() {
 function bogusmayiGoster() {
   const alindi = durum.anahtar1;
   mahkum.visible = !alindi;
-  mahkum.rotation.y = 0;
+  mahkum.rotation.set(0, 0, 0);
   gardiyan.rotation.set(0, 0, alindi ? Math.PI / 2 : 0);
   gardiyan.position.set(alindi ? 2.6 : 1.3, (alindi ? 0.3 : 0) + zeminY(1.3, -0.45), alindi ? -0.4 : -0.45);
 }
@@ -287,11 +291,11 @@ function bitisEkrani(ad, baslik, paragraflar, ust) {
 // Nesnenin ve parçalarının yerini saklar; dönen işlev hepsini eski hâline getirir.
 function yeriniSakla(kok) {
   const eski = [];
-  kok.traverse((n) => eski.push([n, n.position.clone(), n.quaternion.clone(), n.scale.clone(), n.visible]));
+  kok.traverse((n) => eski.push([n, n.position.clone(), n.rotation.clone(), n.scale.clone(), n.visible]));
   return () => {
     for (const [n, konum, donus, olcek, gorunur] of eski) {
       n.position.copy(konum);
-      n.quaternion.copy(donus);
+      n.rotation.copy(donus); // quaternion geri yüklenirse rotation.y başka sayıya çözülür, karakter ters yürür
       n.scale.copy(olcek);
       n.visible = gorunur;
     }
@@ -356,6 +360,7 @@ function miniBitir() {
   const { iptal, grup, kareler, geriAl } = mini;
   mini = null;
   iptal.abort();
+  arayuz.ileti(''); // mini oyunda başlayan söz sürmesin
   kareler.clear();
   geriAl();
   sahne.remove(grup);
@@ -384,7 +389,9 @@ const etkilesimler = [
     x: 1.2, z: 0.5, r: 1.6,
     metin: () => (!durum.anahtar1 ? 'Gardiyanın anahtarını kap' : null),
     async yap() {
-      const sonuc = await miniOyun(gardiyanAnahtari, gardiyan);
+      const oyun = miniOyun(gardiyanAnahtari, gardiyan);
+      arayuz.konus(KONUSMA.bogusma);
+      const sonuc = await oyun;
       if (sonuc === 'basarisiz') return kaybet('Gardiyan kurtuldu.');
       if (sonuc !== 'basarili') return;
       durum.anahtar1 = true;
@@ -401,7 +408,6 @@ const etkilesimler = [
       kapilar.hucre.ayarla(true);
       sesCal('kapi');
       gorevKaydet('koridor');
-      arayuz.ileti('Son nöbetçi birazdan koridordan geçecek. Gelince ona görünme: hücrende ya da yan hücrelerde saklan.', 7);
     },
   },
   {
@@ -423,7 +429,9 @@ const etkilesimler = [
       durum.anahtar3 = true;
       cilingirNesnesi.visible = false;
       sesCal('anahtar');
-      arayuz.ileti('Kandilin arkasında bir çilingir seti! Zindan kapısını bununla açabilirsin.');
+      arayuz.ileti(!durum.anahtar2 ? 'Kandilin arkasında bir çilingir seti! Şimdi ışık sızan yan hücredeki anahtarı bul.'
+        : anahtarDenendi ? 'Kandilin arkasında bir çilingir seti! Zindan kapısını bununla açabilirsin.'
+          : 'Kandilin arkasında bir çilingir seti! Ama önce kapıda 2. anahtarı dene.', 6);
     },
   },
   {
@@ -434,9 +442,10 @@ const etkilesimler = [
       return durum.anahtar2 && durum.anahtar3 ? 'Kilidi çilingir setiyle aç' : 'Zindan kapısı (kilitli)';
     },
     async yap() {
-      if (!durum.anahtar2) return arayuz.ileti('Kilitli. Yakındaki yan hücrelerden birinde anahtar olabilir.');
+      if (!durum.anahtar2) return arayuz.ileti('Kilitli. Basamakların altındaki, ışık sızan yan hücrede anahtar olabilir.');
       if (!anahtarDenendi) {
         anahtarDenendi = true;
+        arayuz.konus(KONUSMA.uymadi); // ileti bu sözden sonra gösterilir
         return arayuz.ileti(durum.anahtar3
           ? '2. anahtar uymadı. Sakla, bir yere uyuyordur. Çilingir setini kullan.'
           : '2. anahtar uymadı. Sakla, bir yere uyuyordur. Yandaki masaya bir bak.', 7);
@@ -458,8 +467,7 @@ const etkilesimler = [
     metin: () => (durum.secim !== 'kurtar' || kapilar.oda.acikMi() ? null : 'Gardiyan odasının kapısını kır'),
     async yap() {
       const sonuc = await miniOyun(kapiKirma, kapilar.oda.grup);
-      // Hikâye kararı: burada yakalanınca bölümün başına (koridora) dönülür.
-      if (sonuc === 'basarisiz') return kaybet('Gürültüyü duyan gardiyanlar seni yakaladı.', 'koridor');
+      if (sonuc === 'basarisiz') return kaybet('Gürültüyü duyan gardiyanlar seni yakaladı.');
       if (sonuc !== 'basarili') return;
       odaKirildi = true;
       kapilar.oda.ayarla(true);
@@ -482,7 +490,9 @@ const etkilesimler = [
     x: 116.6, z: -11, r: 1.6,
     metin: () => (!durum.kardesYaninda || kapilar.gecit.acikMi() ? null : 'Gizli geçidi 2. anahtarla aç'),
     async yap() {
-      const sonuc = await miniOyun(final, kapilar.gecit.grup);
+      const oyun = miniOyun(final, kapilar.gecit.grup), bu = oturum;
+      setTimeout(() => { if (bu === oturum && kip === 'mini') arayuz.konus(KONUSMA.baskin); }, 1200); // gardiyanlar sarnıca girerken
+      const sonuc = await oyun;
       if (sonuc === 'basarisiz') return kaybet('Gardiyanlar geçide ulaşmadan seni yakaladı.');
       if (sonuc !== 'basarili') return;
       sonSahneyiBaslat();
@@ -587,9 +597,17 @@ function yuru(dt) {
   if (hizVektoru.lengthSq() < 0.0025) { hizVektoru.set(0, 0, 0); return; }
   const { x, z } = oyuncu.position;
   oyuncu.position.addScaledVector(hizVektoru, dt);
-  carpistir(oyuncu.position);
+  gecideHizala(oyuncu.position, hizVektoru.x * dt, hizVektoru.z * dt);
+  carpistir(oyuncu.position, gecitUzakligi(oyuncu.position) < 1.1 ? 0.24 : 0.35);
   hizVektoru.set((oyuncu.position.x - x) / dt, 0, (oyuncu.position.z - z) / dt).clampLength(0, KOSMA_HIZI); // duvarda hız kesilir
   oyuncu.position.y = zeminY(oyuncu.position.x, oyuncu.position.z);
+}
+
+// 2. anahtar alınana kadar hücresinin kapısından karşı duvara titrek ışık vurur
+function anahtarIsigi(t) {
+  if (oyuncu.position.x > 22 || kip === 'son') return;
+  isikYolu.isik.position.set(18.7, -0.1, -12.1);
+  isikYolu.isik.intensity = durum.anahtar2 || mini || !gecildi('koridor') ? 0 : 13 * (1 + 0.12 * Math.sin(t * 9) + 0.1 * Math.sin(t * 3.1));
 }
 
 function aciyaDon(n, aci, hiz, dt) {
@@ -599,9 +617,9 @@ function aciyaDon(n, aci, hiz, dt) {
 
 function bolgeleriDenetle() {
   const { x, z } = oyuncu.position;
-  if (durum.sonGorev === 'koridor' && !sonNobetci.bitti && !sonNobetci.etkin && nobetciBekleme === null && z < 0.2) {
-    nobetciBekleme = 3;
-    arayuz.ileti('Ayak sesleri! Son nöbetçi geliyor, saklan!', 4);
+  if (durum.sonGorev === 'koridor' && !sonNobetci.bitti && !sonNobetci.etkin && nobetciBekleme === null) {
+    nobetciBekleme = 4;
+    arayuz.ileti('Ayak sesleri! Son nöbetçi geliyor. Hücrende ya da yan hücrelerde saklan, ona görünme.', 6);
     sesCal('ayak-sesi');
   }
   if (gecildi('avlu')) {
@@ -612,7 +630,7 @@ function bolgeleriDenetle() {
       taslar.sifirla(); // havadaki taş ve işareti donup kalmasın
       arayuz.ileti('Dikkat! Mancınık taşı geliyor!', 3);
     }
-    if (gedik.acik && z > -7.4 && x > 98 && x < 102.5) { kip = 'son'; sonSahne = { t: 0 }; tuslar.clear(); arayuz.ileti(''); return; }
+    if (gedik.acik && z > -7.4 && x > 98 && x < 102.5) { kip = 'son'; sonSahne = { t: 0 }; tuslar.clear(); arayuz.ileti(''); arayuz.konus(KONUSMA.kacis); return; }
     if (x > 74.6 && x < 76) surYarisi = true;
     else if (x < 50) surYarisi = false; // avluya döndü
     if (x > 102.6 && durum.sonGorev !== 'sarnic') {
@@ -634,7 +652,7 @@ function gorevMetni() {
     case 'hucre': return 'Hücrenin kapısını aç';
     case 'koridor': case 'zindan-kapisi':
       if (!sonNobetci.bitti) return 'Son nöbetçi geçene kadar saklan';
-      if (!durum.anahtar2) return 'Zindandan çıkış ara: yan hücrelere bak';
+      if (!durum.anahtar2) return 'Köşeyi dön, ışık sızan hücrede anahtarı bul';
       if (!anahtarDenendi) return '2. anahtarı zindan kapısında dene';
       return durum.anahtar3 ? 'Zindan kapısını çilingir setiyle aç' : 'Kapının yanındaki masaya bak';
     case 'avlu':
@@ -674,7 +692,7 @@ function adim(dt) {
   if (gedik.basladi) return; // nöbetçiler ve taşlar artık karışmaz, çıkış açık
   if (nobetciBekleme !== null && !sonNobetci.etkin) {
     nobetciBekleme -= dt;
-    if (nobetciBekleme <= 0) { sonNobetci.sifirla(true); nobetciBekleme = null; }
+    if (nobetciBekleme <= 0) { sonNobetci.sifirla(true); nobetciBekleme = null; arayuz.konus(KONUSMA.sonNobetci); }
   }
   sonNobetci.ilerle(dt);
   if (sonNobetci.etkin) {
@@ -682,14 +700,15 @@ function adim(dt) {
     if (sonNobetci.bitti) {
       sonNobetci.etkinlestir(false);
       kapilar.zindan.ayarla(false);
-      arayuz.ileti('Son nöbetçi savaşa gitti, zindan kapısını arkasından kilitledi. Koridor boş.');
+      arayuz.ileti('Son nöbetçi savaşa gitti, zindan kapısını kilitledi. Köşeyi dön, ışık sızan yan hücrede anahtar ara.', 8);
     }
   }
   for (const n of nobetciler) n.ilerle(dt, n.konum.distanceTo(oyuncu.position) < 50);
   if (taslar.ilerle(dt, oyuncu.position)) return kaybet('Mancınık taşı isabet etti.');
   if ([sonNobetci, ...nobetciler].some((n) => n.yakaladiMi(oyuncu.position, dt))) {
     kaybet('Yakalandın.');
-  }
+    arayuz.konus(KONUSMA.yakalandi);
+  } else if (nobetciler.some((n) => n.suphelendi())) arayuz.araSoz(KONUSMA.suphe);
 }
 
 const kameraBakisi = new THREE.Vector3();
@@ -729,8 +748,10 @@ cizici.setAnimationLoop((simdi) => {
     arayuz.ipucu(e ? `E · ${e.metin()}` : document.pointerLockElement ? null : 'Fareyle bakmak için ekrana tıkla');
   }
   if (kip !== 'ekran') arayuz.ustuYaz(durum, gorevMetni());
-  if (kip !== 'secim') isikYolu.guncelle(dt, oyuncu.position, !!mini);
+  isikYolu.guncelle(dt, oyuncu.position, !!mini);
+  anahtarIsigi(simdi / 1000);
   parilti.guncelle(dt);
+  avlu.guncelle(dt, oyuncu.position.x);
   havayiAyarla(dt);
   // Mini oyun sürerken kamera onundur
   if (mini) miniKare(Math.min(dt, 0.1));
@@ -748,4 +769,4 @@ arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
 ], 'Başla', () => girisOynat().then(yeniOyun));
 
 // Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
-if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => takipKamerasi.yon, takipKamerasi, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik, engeller, isikYolu, isigiAyarla };
+if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => takipKamerasi.yon, takipKamerasi, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik, engeller, isikYolu, isigiAyarla, kapilar, manzara };
