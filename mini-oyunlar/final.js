@@ -7,9 +7,9 @@ import { kolTut } from './kol.js';
 import { anahtarYap } from './anahtar.js';
 
 // ---------- Zorluk ayarı ----------
-const CEVIRME = 3.4;        // kilidi açmak için E'nin basılı tutulacağı süre (sn). Büyürse zorlaşır.
-const GERI_KAYMA = 0.4;     // E bırakılınca anahtar, dönme hızının bu oranıyla geri kayar
-const GARDIYAN_HIZI = 3.1;  // m/sn. Büyürse zorlaşır.
+const CEVIRME = 2.6;        // kilidi açmak için E'nin basılı tutulacağı süre (sn). Büyürse zorlaşır.
+const GERI_KAYMA = 0.2;     // E bırakılınca anahtar, dönme hızının bu oranıyla geri kayar
+const GARDIYAN_HIZI = 2.6;  // m/sn. Büyürse zorlaşır.
 
 const GARDIYAN_GIRIS = 1.2; // gardiyanlar sarnıca girer (sn)
 const ANAHTAR_BOYU = 1.05;
@@ -182,7 +182,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
       if (t > GARDIYAN_GIRIS) {
         if (!gardiyanlar[0].n.visible) {
           ses.bagir();
-          if (asama === 'cevir') yazi('Gardiyanlar geliyor! Anahtarı çevir!', '#ffd98a');
+          if (asama === 'cevir') yazi('Gardiyanlar geliyor! E\'yi bırakma!', '#ffd98a');
         }
         for (const { n, yol } of gardiyanlar) {
           n.visible = true;
@@ -205,7 +205,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     addEventListener('blur', () => { basili = false; }, { signal: iptal });
     iptal.addEventListener('abort', () => ses.kapat(), { once: true });
 
-    yazi('2. anahtar uydu ama kilit paslı!');
+    yazi('2. anahtar uydu ama kilit paslı! E\'ye basılı tut.');
     al('alt').classList.add('acik');
     herKare(ilerle);
   });

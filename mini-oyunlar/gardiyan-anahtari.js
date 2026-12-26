@@ -6,13 +6,13 @@ import { kolTut } from './kol.js';
 import { anahtarYap } from './anahtar.js';
 
 // ---------- Zorluk ayarı ----------
-const CEKIS = 0.05;          // her basışta anahtarın geldiği yol (1 = tamamı). Büyürse kolaylaşır.
-const KAYMA = 0.05;          // gardiyan sakinken saniyede geri kayan yol
-const CIRPINMA_KAYMASI = 0.36; // gardiyan çırpınırken saniyede geri kayan yol
+const CEKIS = 0.07;          // her basışta anahtarın geldiği yol (1 = tamamı). Büyürse kolaylaşır.
+const KAYMA = 0.04;          // gardiyan sakinken saniyede geri kayan yol
+const CIRPINMA_KAYMASI = 0.22; // gardiyan çırpınırken saniyede geri kayan yol
 const CIRPINMA = 0.9;        // bir çırpınmanın süresi (sn)
 const SAKIN = [1.6, 2.6];    // iki çırpınma arasındaki en kısa ve en uzun süre (sn)
 const UYARI = 0.35;          // çırpınmadan önce gardiyanın gerildiği süre (sn)
-const MAHKUM_GUCU = 20;      // mahkûm gardiyanı kaç saniye tutabilir. İlk basışta saymaya başlar.
+const MAHKUM_GUCU = 28;      // mahkûm gardiyanı kaç saniye tutabilir. İlk basışta saymaya başlar.
 
 const SONUC_BEKLEME = 1.3;   // sonuç belli olunca sahnenin ekranda kaldığı süre
 
@@ -37,7 +37,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
 
     function cek() {
       if (sonuc) return;
-      if (!basladi) { basladi = true; yazi('Çek!'); }
+      if (!basladi) { basladi = true; yazi('Çek! E\'ye basmaya devam et.'); }
       yol = Math.min(1, yol + CEKIS);
       sahne.cek();
       ses.sakirti();
@@ -53,11 +53,11 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
         evre = 'uyari'; evreKalan = UYARI;
       } else if (evre === 'uyari') {
         evre = 'cirpinma'; evreKalan = CIRPINMA;
-        yazi('Gardiyan çırpınıyor, bırakma!', '#ff9b7a');
+        yazi('Gardiyan çırpınıyor, daha hızlı bas!', '#ff9b7a');
         ses.homurtu();
       } else {
         evre = 'sakin'; evreKalan = rastgeleSakin();
-        yazi('Çek!');
+        yazi('Çek! E\'ye basmaya devam et.');
       }
     }
 
