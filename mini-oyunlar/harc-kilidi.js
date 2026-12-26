@@ -14,7 +14,8 @@ export default function baslat({ kap, iptal, THREE, kamera, hedef, oyuncu, herKa
     const kanat = hedef.getObjectByName('kanat'), kilit = hedef.getObjectByName('harc-kilidi');
     const { halkalar, cerceve, kol } = kilit.userData;
     const ses = sesKur();
-    const sayi = halkalar.map((h) => h.userData.sayi), hedefAci = halkalar.map((h) => h.rotation.x);
+    const hedefAci = halkalar.map((h) => h.rotation.x);
+    const sayi = hedefAci.map((a) => ((Math.round(-a / DILIM) % 10) + 10) % 10); // ekranda ne görünüyorsa o
     let t = 0, odaya = true, secili = 0, yanlisAni = -9, acildi = null, bitti = false;
     oyuncu.visible = false;
 
@@ -36,7 +37,6 @@ export default function baslat({ kap, iptal, THREE, kamera, hedef, oyuncu, herKa
       odayaBak(false);
       sayi[secili] = (sayi[secili] + yon + 10) % 10;
       hedefAci[secili] -= yon * DILIM;
-      halkalar[secili].userData.sayi = sayi[secili];
       yazi('');
       ses.tik(1);
     }
@@ -146,7 +146,7 @@ export function kilitYap(THREE) {
     h.position.set(x, 0.1, 0);
     // Silindirin düz yüzleri sayı karolarıyla aynı yöne baksın
     ekle(h, new THREE.CylinderGeometry(R, R, 0.14, 10).rotateY(Math.PI / 10).rotateZ(Math.PI / 2).rotateX(-ONE), tunc);
-    h.userData = { sayi: 0, yuzler: [] };
+    h.userData = { yuzler: [] };
     for (let i = 0; i < 10; i++) {
       const yuz = new THREE.Mesh(new THREE.PlaneGeometry(0.128, 0.058).translate(0, 0, R * Math.cos(Math.PI / 10) + 0.002), new THREE.MeshBasicMaterial({ map: rakam(THREE, i) }));
       yuz.rotation.x = -ONE + i * DILIM;
@@ -192,7 +192,11 @@ function rakam(THREE, i) {
 }
 
 // Sesler kodla üretilir, dosya istemez
+// Tarayıcı ses bağlamı açamazsa oyun sessiz sürer
 function sesKur() {
+  try { return sesleriKur(); } catch { return new Proxy({}, { get: () => () => {} }); }
+}
+function sesleriKur() {
   const b = new AudioContext();
   b.resume().catch(() => {});
   function vur(gecikme, f1, f2, sure, tepe, tur = 'triangle') {
