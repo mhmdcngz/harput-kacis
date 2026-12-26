@@ -3,6 +3,7 @@
 // Kamerayı, kapıyı (hedef) ve oyuncuyu oyun verir, bitince eski hâline de oyun getirir.
 
 import { soyle } from '../oyun/konusma.js';
+import { ipucuMetni } from '../oyun/durum.js';
 
 // ---------- Zorluk ayarı ----------
 const ARALIK = 1.5;     // göstergenin yeşile iki gelişi arasındaki süre (sn). Küçülürse gösterge hızlanır.
@@ -131,7 +132,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
         // Islığı duyamayan da ne yapacağını bilsin
         const s = Math.floor(t / ARALIK - 0.5) + 1;
         const yaklasti = !sonuc && t >= kilit && tasAni(s) - t < ISLIK;
-        al('yazi').textContent = !yaklasti ? '' : tasVar(s) ? 'Taş geliyor! Tam yeşilde vur.' : 'Islık yok, vurma. Bekle.';
+        al('yazi').textContent = !yaklasti ? '' : ipucuMetni(tasVar(s) ? 'Taş geliyor! Tam yeşilde vur.' : 'Islık yok, vurma. Bekle.');
         al('yazi').style.color = yaklasti && tasVar(s) ? '#ffd98a' : '';
       }
       tepki.ilerle(t, dt);
@@ -160,7 +161,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     iptal.addEventListener('abort', () => ses.kapat(), { once: true });
 
     yesiliCiz();
-    al('yazi').textContent = 'Islığı dinle: ıslık varsa taş geliyor.';
+    al('yazi').textContent = ipucuMetni('Islığı dinle: ıslık varsa taş geliyor.');
     sayaclar();
     herKare(ilerle);
   });

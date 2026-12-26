@@ -3,6 +3,7 @@
  * baslat({ kap, durum, iptal }) -> 'basarili' | 'basarisiz'
  * Dosya gerektirmez: kapı, kilit ve sesler burada üretilir.
  */
+import { ipucuMetni } from '../oyun/durum.js';
 const AYAR = {
   hak: 3,          // maymuncuk sayısı (oyun-fikri.md)
   tolerans: 7,     // doğru açının iki yanındaki pay (derece). Büyürse kolaylaşır
@@ -350,7 +351,7 @@ export default function baslat({ kap, durum: ortak, iptal, ...ayar }) {
     const yaz = (m) => { yazi.textContent = m; };
     const hakYaz = () => { el('.sayi').textContent = hak; };
     hakYaz();
-    yaz('Teli çevir, sonra A tuşuyla dene. Kilit ne kadar çok dönerse o kadar yakınsın.');
+    yaz(ipucuMetni('Teli çevir, sonra A tuşuyla dene. Kilit ne kadar çok dönerse o kadar yakınsın.'));
 
     // Bu ekran oyunun sayacını örter; süre işlemeye devam ettiği için burada da göster
     function sureYaz() {
@@ -429,7 +430,7 @@ export default function baslat({ kap, durum: ortak, iptal, ...ayar }) {
         if (donus >= 1) { ses.cal('ac'); sonlandir('basarili', 'Kilit açıldı.', 900); return; }
         if (donus >= enCok) {
           const once = dayanma;
-          if (!takildi) { takildi = true; yaz(donus > .7 ? 'Çok yaklaştın! A\'yı bırak, teli azıcık oynat.' : 'Takıldı! A\'yı bırak, teli başka yöne çevirip yine dene.'); }
+          if (!takildi) { takildi = true; yaz(ipucuMetni(donus > .7 ? 'Çok yaklaştın! A\'yı bırak, teli azıcık oynat.' : 'Takıldı! A\'yı bırak, teli başka yöne çevirip yine dene.', 'Takıldı!')); }
           dayanma -= dt / s.dayanma; zorlaT = 1;
           if (Math.floor(once * 12) !== Math.floor(dayanma * 12)) ses.cal('zorla');
           if (dayanma <= 0) kir();

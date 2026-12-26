@@ -1,5 +1,6 @@
 // Harç kilidi ("Kaç" yolu): kapağın üstündeki üç halkalı kilit. Süt, kireç ve kum kapları sayılıp sırayla girilir.
 // Yanlışta kilit takırdar ve yeniden denenir; yakalanma yoktur. Boşluk odayı gösterir, Esc kilidi bırakır ('vazgec').
+import { ipucuMetni } from '../oyun/durum.js';
 const SIFRE = [4, 2, 1]; // güğüm, çuval, sepet
 const ILK_BEKLEME = 0.4; // başta basılan tuş sayılmaz (sn)
 const ILK_BAKIS = 2;     // kilide inmeden önce oda bu kadar görünür (sn)
@@ -49,7 +50,7 @@ export default function baslat({ kap, iptal, THREE, kamera, hedef, oyuncu, herKa
         ses.acildi();
       } else {
         yanlisAni = t;
-        yazi('Kilit takırdadı, açılmadı. Kapları yeniden say.', '#ffb08f');
+        yazi(ipucuMetni('Kilit takırdadı, açılmadı. Kapları yeniden say.', 'Kilit takırdadı, açılmadı.'), '#ffb08f');
         ses.yanlis();
       }
     }
@@ -72,7 +73,7 @@ export default function baslat({ kap, iptal, THREE, kamera, hedef, oyuncu, herKa
     iptal.addEventListener('abort', () => ses.kapat(), { once: true });
 
     const yumusak = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
-    yazi('Kapları say, duvardaki sırayla gir.');
+    yazi(ipucuMetni('Kapları say, duvardaki sırayla gir.'));
     herKare((dt) => {
       if (t < ILK_BAKIS && t + dt >= ILK_BAKIS && odaya) odayaBak(false);
       t += dt;

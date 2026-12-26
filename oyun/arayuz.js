@@ -1,4 +1,5 @@
 import { gorselYolu } from './varliklar.js';
+import { ipucuMetni } from './durum.js';
 import { soyle, sus, kalanSoz } from './konusma.js';
 
 const kok = document.getElementById('arayuz');
@@ -23,7 +24,7 @@ export const ustuGoster = (acik) => { al('ust').hidden = !acik; };
 export const ipucu = (metin) => { yaz(al('ipucu'), metin ?? ''); };
 
 export function ustuYaz(durum, gorev) {
-  yaz(al('gorev'), gorev);
+  yaz(al('gorev'), ipucuMetni(gorev));
   const s = Math.ceil(durum.kalanSure);
   yaz(al('sure'), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
   al('sure').classList.toggle('az', s <= 60);
@@ -38,7 +39,8 @@ let iletiBitis = 0; // ekrandaki iletinin kapanacağı an
 let bekleyenIleti = null; // konuşma sürerken gelen son ileti, konuşma bitince gösterilir
 
 // Boş metin her şeyi (sıradaki konuşmalar dahil) siler.
-export function ileti(metin, saniye = 5) {
+// zorda: zor modda yerine görünecek metin; verilmezse zor modda hiçbir şey yazılmaz.
+export function ileti(metin, saniye = 5, zorda = '') {
   if (!metin) {
     sus();
     clearTimeout(iletiSayaci);
@@ -51,7 +53,9 @@ export function ileti(metin, saniye = 5) {
     yaz(al('acil'), '');
     return;
   }
-  if (konusuluyor) { bekleyenIleti = [metin, saniye]; return; }
+  metin = ipucuMetni(metin, zorda);
+  if (!metin) return;
+  if (konusuluyor) { bekleyenIleti = [metin, saniye, metin]; return; }
   clearTimeout(iletiSayaci);
   yaz(al('ileti'), metin);
   iletiBitis = performance.now() + saniye * 1000;
@@ -65,7 +69,7 @@ export function konus(sozler, basla, bitince) {
   if (konusuluyor) return;
   // Söz, ekrandaki iletiyi silmesin: kalan süresi konuşmadan sonra gösterilir.
   const kalan = (iletiBitis - performance.now()) / 1000;
-  if (kalan > 0.5) bekleyenIleti = [al('ileti').textContent, Math.max(kalan, 2)];
+  if (kalan > 0.5) bekleyenIleti = [al('ileti').textContent, Math.max(kalan, 2), al('ileti').textContent];
   iletiBitis = 0;
   sonrakiSoz();
 }
@@ -97,8 +101,10 @@ function sozuBitir(uzadi, bitince) {
 
 // Beklemeyen uyarı: konuşma sürüyorsa sözü kesmeden üstünde görünür.
 let acilSayaci;
-export function acilIleti(metin, saniye = 5) {
-  if (!konusuluyor) return ileti(metin, saniye);
+export function acilIleti(metin, saniye = 5, zorda = '') {
+  if (!konusuluyor) return ileti(metin, saniye, zorda);
+  metin = ipucuMetni(metin, zorda);
+  if (!metin) return;
   clearTimeout(acilSayaci);
   yaz(al('acil'), metin);
   acilSayaci = setTimeout(() => yaz(al('acil'), ''), saniye * 1000);
@@ -118,22 +124,42 @@ export function karart(metin) {
 }
 
 // Tam ekran sayfa: başlangıç, iki son, kaybetme. gorseller/<ad>.png varsa arkada görünür.
+// dugme: yazı ya da [{ yazi, aciklama, deger }]; basılanın değeri tiklaninca'ya gider, ilki seçili gelir.
 // ust: başlığın üstündeki küçük satır (isteğe bağlı)
 export function ekranAc(ad, baslik, paragraflar, dugme, tiklaninca, ust = '') {
+  const secenekler = Array.isArray(dugme) ? dugme : [{ yazi: dugme }];
   const ekran = al('ekran');
   const resim = gorselYolu(ad);
   ekran.style.backgroundImage = resim ? `linear-gradient(#0009, #000c), url("${resim}")` : '';
-  ekran.innerHTML = `<div>${ust && `<p class="ust">${ust}</p>`}<h1>${baslik}</h1>${paragraflar.map((p) => `<p>${p}</p>`).join('')}<button>${dugme}</button></div>`;
+  ekran.innerHTML = `<div>${ust && `<p class="ust">${ust}</p>`}<h1>${baslik}</h1>${paragraflar.map((p) => `<p>${p}</p>`).join('')}<div class="secenekler">${secenekler.map((s) => `<div><button>${s.yazi}</button>${s.aciklama ? `<p class="kucuk">${s.aciklama}</p>` : ''}</div>`).join('')}</div></div>`;
   ekran.dataset.ad = ad;
   ekran.classList.add('acik');
-  const tus = ekran.querySelector('button');
-  tus.focus();
-  // Oyunda zıplarken basılan Boşluk açılan ekranı hemen geçmesin
+  const dugmeler = [...ekran.querySelectorAll('button')];
+  const tuslar = new AbortController();
+  dugmeler[0].focus();
+  // Oyunda zıplarken basılan Boşluk ya da basılı kalan Enter açılan ekranı hemen geçmesin
   const acilis = performance.now();
-  tus.addEventListener('keydown', (olay) => {
-    if (olay.code === 'Space' && (olay.repeat || performance.now() - acilis < 800)) olay.preventDefault();
-  });
-  tus.addEventListener('click', () => { ekran.classList.remove('acik'); ekran.innerHTML = ''; tiklaninca(); }, { once: true });
+  addEventListener('keydown', (olay) => {
+    const bosluk = olay.code === 'Space';
+    if ((bosluk || olay.key === 'Enter') && (olay.repeat || (bosluk && performance.now() - acilis < 800))) olay.preventDefault();
+    else oklaGez(olay, dugmeler);
+  }, { signal: tuslar.signal });
+  dugmeler.forEach((d, i) => d.addEventListener('click', () => {
+    if (tuslar.signal.aborted) return;
+    tuslar.abort();
+    ekran.classList.remove('acik');
+    ekran.innerHTML = '';
+    tiklaninca(secenekler[i].deger);
+  }));
+}
+
+// Ok tuşları, A ve D seçili düğmeyi değiştirir.
+function oklaGez(olay, dugmeler) {
+  const yon = { ArrowLeft: -1, ArrowUp: -1, KeyA: -1, ArrowRight: 1, ArrowDown: 1, KeyD: 1 }[olay.code];
+  if (!yon || olay.repeat) return;
+  olay.preventDefault();
+  const simdi = dugmeler.indexOf(document.activeElement);
+  dugmeler[simdi < 0 ? 0 : (simdi + yon + dugmeler.length) % dugmeler.length].focus();
 }
 
 // Oyunu durduran seçim ekranı. secenekler: [{ yazi, deger }]
@@ -148,11 +174,7 @@ export function secimAc(baslik, secenekler, secilince) {
   dugmeler[0].focus();
   addEventListener('keydown', (olay) => {
     if (olay.code === 'Space') return olay.preventDefault(); // zıplama tuşu yanlışlıkla seçim yapmasın
-    const yon = { ArrowLeft: -1, ArrowUp: -1, KeyA: -1, ArrowRight: 1, ArrowDown: 1, KeyD: 1 }[olay.code];
-    if (!yon || olay.repeat) return;
-    olay.preventDefault();
-    const simdi = dugmeler.indexOf(document.activeElement);
-    dugmeler[simdi < 0 ? 0 : (simdi + yon + dugmeler.length) % dugmeler.length].focus();
+    oklaGez(olay, dugmeler);
   }, { signal: tuslar.signal });
   dugmeler.forEach((d) => d.addEventListener('click', () => {
     if (tuslar.signal.aborted) return;
