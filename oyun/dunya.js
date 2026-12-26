@@ -2,6 +2,7 @@
 // hücre -> koridor (köşeden kuzeye döner) -> avlu (kuzeyinde gardiyan odası) -> surlar -> sarnıç
 import * as THREE from 'three';
 import { avluKur } from './avlu.js';
+import { ortuluGecitKur } from './ortulu-gecit.js';
 import { nesne } from './varliklar.js';
 import { RENK } from './doku.js';
 import { disMekan, zindanKur, sarnicKur, zeminY, HAVUZ, KUCUK_HAVUZLAR } from './ic-mekan.js';
@@ -89,6 +90,8 @@ export function dunyaKur(sahne) {
   engel(46.9, -16.2, 48.6, -14.6, 1.5, dis.araba); // surlara yakın araba
   engel(26.2, -8.2, 27.6, -6.8, 1.4, dis.ficilar);
   engel(40.6, -14.4, 41.8, -13.2, 1.5, dis.sandiklar);
+
+  ortuluGecitKur(sahne, engel); // gardiyan odasının önü
 
   const avlu = avluKur(sahne, engel, dis.yiginlar);
 

@@ -33,7 +33,7 @@ PowerShell `npm` için "running scripts is disabled" derse aynı komutları Komu
 ### Mali: `mini-oyunlar/`
 
 Sıra:
-1. `kapi-kirma.js`: hareketli gösterge, yeşil aralık, 2 isabet. İlk ıskada gardiyan sesleri, ikincide `basarisiz`.
+1. `sifre.js`: gardiyan odasının şifreli kilidi. Sırayı kız kardeş söyler, üçüncü yanlışta `basarisiz`. (Eski `kapi-kirma.js` yedekte: `oyun/ortulu-gecit.js` içinde `SIFRELI_KAPI = false` yapınca geri gelir.)
 2. `cilingir.js`: 3 deneme hakkı. Hak bitince maymuncuk kırılır, `basarisiz`.
 3. `gardiyan-anahtari.js`: demirliklerin arasından gardiyanın anahtarını alma.
 4. `final.js`: gardiyanlar saldırırken kapıyı tutma.
@@ -143,7 +143,7 @@ Her mini oyun `mini-oyunlar/` içinde bir dosyadır ve tek bir işlev dışa ver
 |---|---|
 | `gardiyan-anahtari.js` | Hücrede, 1. anahtar alınırken |
 | `cilingir.js` | Zindan kapısında (3 hak mini oyunun içinde sayılır) |
-| `kapi-kirma.js` | Gardiyan odasının kapısında |
+| `sifre.js` | Gardiyan odasının kapısında |
 | `final.js` | Gizli geçitte, son sahneden önce. Yalnız kurtarma yolunda açılır; kaçış yolunda mini oyun yoktur |
 
 Mini oyunlar düz ekran değildir, **oyunun 3D sahnesinde geçer**. Kamerayı kapıya yaklaştırırsın, parçaları sahneye koyarsın; yazı ve gösterge üstte ince durur. Çalışan örnek (denemek için `cilingir.js` içine yapıştır):
@@ -187,12 +187,12 @@ Sana verilenler:
 | `THREE` | Three.js kütüphanesi, ayrıca `import` gerekmez |
 | `kamera` | Mini oyun sürerken senin. Bitince oyun kendi kamerasına yumuşak döner |
 | `grup` | Sahneye eklenmiş boş grup. Bütün nesnelerini buraya koy, bitince oyun kaldırır |
-| `hedef` | İlgili 3D nesne: çilingirde zindan kapısı, kapı kırmada oda kapısı, gardiyan anahtarında gardiyan, finalde geçit kapısı |
+| `hedef` | İlgili 3D nesne: çilingirde zindan kapısı, şifreli kilitte oda kapısı, gardiyan anahtarında gardiyan, finalde geçit kapısı |
 | `oyuncu` | Oyuncunun 3D nesnesi |
 | `herKare(fn)` | `fn(dt)` her karede çağrılır (`dt` saniye). Bitince kendiliğinden durur |
 | `nesne(ad, [en, boy, derinlik], renk)` | `modeller/ad.glb` varsa modeli, yoksa kutuyu verir. Sıfır noktası tabanının ortasıdır |
 | `kap` | Sahnenin üstünde saydam `div`. Yalnız ince yazı ve gösterge için (yeşil bar, kalan hak). Arka plan verme, sahneyi örter |
-| `durum` | Ortak bilgiler (`anahtar1`, `anahtar2`, `anahtar3`, `kalanSure`, `kardesYaninda`, `sonGorev`, `secim`: `null`, `'kurtar'` ya da `'kac'`). Yalnız oku |
+| `durum` | Ortak bilgiler (`anahtar1`, `anahtar2`, `anahtar3`, `kalanSure`, `kardesYaninda`, `sonGorev`, `sifre`: gardiyan odasının şifresi (0-2), `secim`: `null`, `'kurtar'` ya da `'kac'`). Yalnız oku |
 | `iptal` | Mini oyun bitince ya da süre dolunca tetiklenir. Dinleyicilere `{ signal: iptal }` ver |
 
 - `hedef` ve `oyuncu` ile istediğin gibi oyna (salla, döndür, gizle); bitince oyun ikisini de eski hâline getirir, sonra kapıyı kendisi açar.

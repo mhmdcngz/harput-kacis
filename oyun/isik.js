@@ -1,6 +1,7 @@
 // Zindandan çıkınca kovalanan ışık: ileride köşeyi dönen birinin meşalesi. Kaynak hiç görünmez;
 // yalnız duvara ve yere vuran titrek turuncu yansıması ve içindeki belirsiz gölge görünür.
 import * as THREE from 'three';
+import { SIFRELI_KAPI } from './ortulu-gecit.js';
 
 const DUVARDAN = 3; // görünmez kaynağın duvara uzaklığı
 const GUC = 5.2;
@@ -25,8 +26,14 @@ export const YOLLAR = {
   kurtar: [...ORTAK,
     { p: [40, -19.7], h: [38.6, 1.4, -29.85], n: [0, 1] }, // odanın duvarı, meşalenin yanından görünür
     { p: [39.2, -22.5], h: [38.2, 1.4, -29.85], n: [0, 1] },
-    { p: [37, -25.5], h: [36.8, 1.3, -29.85], n: [0, 1] },
-    { p: [36, -28.4], h: [35, 1.3, -29.85], n: [0, 1] },
+    ...(SIFRELI_KAPI ? [
+      { p: [37.6, -23.6], h: [37, 1.3, -25.35], n: [0, 1] }, // örtülü geçidin ağzı
+      { p: [36, -25.6], h: [36, 1.2, -29.85], n: [0, 1] },   // dipteki kapı
+      { p: [36, -28.4], h: [36, 1.2, -29.85], n: [0, 1] },
+    ] : [
+      { p: [37, -25.5], h: [36.8, 1.3, -29.85], n: [0, 1] },
+      { p: [36, -28.4], h: [35, 1.3, -29.85], n: [0, 1] },
+    ]),
   ],
   kac: [...ORTAK,
     { p: [40.1, -19.6], h: [49.85, 1.4, -19], n: [-1, 0] }, // doğu duvarı, meşalenin yanından görünür

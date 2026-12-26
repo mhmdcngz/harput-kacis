@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Şifreli kilit denemesi</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../oyun/stil.css">
+</head>
+<body>
+  <!-- Yalnız deneme için: şifreli kilidi oyunun başından oynamadan açar. Teslim çıktısına girmez.
+       npm run dev, sonra http://localhost:5173/mini-oyunlar/deneme-sifre.html -->
+  <canvas id="sahne"></canvas>
+  <div id="arayuz">
+    <div id="ileti"></div>
+    <div id="mini" hidden></div>
+    <div id="ekran" class="acik"><div>
+      <h1>Şifreli kilit</h1>
+      <p>Kız kardeşin kapının arkasından kilidin sırasını söyleyecek. Aklında tut, sonra çevir.</p>
+      <p><b>→</b> ya da <b>D</b> sağa bir tık · <b>←</b> ya da <b>A</b> sola bir tık. Üçüncü yanlışta yakalanırsın.</p>
+      <button>Başla</button>
+      <p id="sonuc" role="status"></p>
+    </div></div>
+  </div>
+  <script type="module" src="./deneme-sifre.js"></script>
+</body>
+</html>
