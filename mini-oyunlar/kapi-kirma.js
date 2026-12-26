@@ -127,7 +127,13 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
         al('gosterge').style.left = `${gostergeYeri(t) * 100}%`;
         al('gosterge').style.opacity = t < kilit ? 0.45 : 1;
       }
-      if (t > yaziBitis) al('yazi').textContent = '';
+      if (t > yaziBitis) {
+        // Islığı duyamayan da ne yapacağını bilsin
+        const s = Math.floor(t / ARALIK - 0.5) + 1;
+        const yaklasti = !sonuc && t >= kilit && tasAni(s) - t < ISLIK;
+        al('yazi').textContent = !yaklasti ? '' : tasVar(s) ? 'Taş geliyor! Tam yeşilde vur.' : 'Islık yok, vurma. Bekle.';
+        al('yazi').style.color = yaklasti && tasVar(s) ? '#ffd98a' : '';
+      }
       tepki.ilerle(t, dt);
       if (sonuc && !bitti && t - sonucAni > SONUC_BEKLEME) { bitti = true; bitir(sonuc); }
     }
