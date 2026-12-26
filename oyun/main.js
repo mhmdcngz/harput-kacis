@@ -111,9 +111,9 @@ const cilingirNesnesi = koy('cilingir-seti', [0.35, 0.1, 0.2], 0xc8d0d8, 20.2, -
 
 const sonNobetci = new Nobetci(sahne, { yol: [[-7.4, -1.5], [20.5, -1.5], [20.5, -18.5], [24, -18.5]], hiz: 5.5, dongu: false, menzil: 8 });
 const nobetciler = [
-  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [43, -10], [45, -22], [42, -22], [42.1, -22.4], [45, -22], [43, -10]], hiz: 2.1, dongu: true, menzil: 8 }), // avlu: doğu yarısında gidip gelir, ışığın yoluna girmez, gardiyan odasının önünü ve kapıdan sura çıkanı görmez
-  new Nobetci(sahne, { yol: [[55, -8.5], [55, -13.3], [72, -13.3], [72, -8.5]], hiz: 1.9, dongu: true }), // surların batısı
-  new Nobetci(sahne, { yol: [[80, -13.3], [80, -8.5], [98.5, -8.5], [98.5, -13.3]], hiz: 1.9, dongu: true }), // surların doğusu
+  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [41.5, -10], [45, -22], [42, -22], [42.1, -22.4], [45, -22], [41.5, -10]], hiz: 2.1, dongu: true, menzil: 10, yariAci: 0.87 }), // avlu: doğu yarısında gidip gelir; ışığın yoluna ve gardiyan odasının önüne yalnız kuzey ucunda kısa süre bakar. Menzil ve doğu dönüşü (41.5) sura yeni çıkanı 0,6 sn'den uzun görmeyecek kadar
+  new Nobetci(sahne, { yol: [[55, -8.5], [55, -13.3], [72, -13.3], [72, -8.5]], hiz: 1.9, dongu: true, menzil: 11, yariAci: Math.PI / 4 }), // surların batısı
+  new Nobetci(sahne, { yol: [[80, -13.3], [80, -8.5], [98.5, -8.5], [98.5, -13.3]], hiz: 1.9, dongu: true, menzil: 11, yariAci: Math.PI / 4 }), // surların doğusu
 ];
 const taslar = new Taslar(sahne, {
   alanlar: [{ x0: 54, x1: 73.5, z0: -14, z1: -8 }, { x0: 77, x1: 101, z0: -14, z1: -8 }],
@@ -130,14 +130,16 @@ engeller.push(avluCikisi);
 const finalGardiyanlari = [koy('nobetci', [0.6, 1.8, 0.6], 0xc0392b, 0, 0), koy('nobetci', [0.6, 1.8, 0.6], 0xc0392b, 0, 0)];
 
 // ---------- Görev noktaları (sonGorev) ----------
+// Yakalanınca buralara dönülür: hiçbiri nöbetçilerin kırmızı alanına girmez.
+// kardes: kız kardeşin duracağı yer; verilmezse oyuncunun arkası
 const GOREVLER = {
   hucre: { x: 0, z: 3.5, yon: KUZEY, bolum: 'Bölüm 1: Zindan' },
   koridor: { x: -0.9, z: 2, yon: KUZEY, bolum: 'Bölüm 2: Kale içi' },
   'zindan-kapisi': { x: 21.2, z: -17.7, yon: KUZEY },
   avlu: { x: 23.4, z: -18.5, yon: DOGU },
   oda: { x: 36, z: -31.5, yon: 0 },
-  surlar: { x: 51.4, z: -10.5, yon: DOGU, bolum: 'Bölüm 3: Surlar' },
-  sarnic: { x: 103.5, z: -8.5, yon: DOGU },
+  surlar: { x: 51.4, z: -13.2, yon: DOGU, bolum: 'Bölüm 3: Surlar' },
+  sarnic: { x: 103.5, z: -10.9, yon: DOGU, kardes: [103.2, -8.9] },
 };
 const SIRA = Object.keys(GOREVLER);
 const gecildi = (gorev) => SIRA.indexOf(durum.sonGorev) >= SIRA.indexOf(gorev);
@@ -174,7 +176,7 @@ function dikDur() {
 
 function dunyayiDurumaGoreKur() {
   dikDur();
-  const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 75.2, z: -8.6, yon: DOGU } : GOREVLER[durum.sonGorev];
+  const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 74.8, z: -8.9, yon: DOGU, kardes: [74.8, -8.2] } : GOREVLER[durum.sonGorev];
   oyuncu.position.set(g.x, zeminY(g.x, g.z), g.z);
   oyuncu.rotation.set(0, g.yon, 0);
   kardes.rotation.set(0, g.yon, 0);
@@ -197,7 +199,8 @@ function dunyayiDurumaGoreKur() {
   nobetciBekleme = null;
   anahtarDenendi = gecildi('zindan-kapisi');
   finalGardiyanlari.forEach((n) => { n.visible = false; });
-  if (durum.kardesYaninda) kardes.position.set(g.x - Math.sin(g.yon) * 0.8, 0, g.z - Math.cos(g.yon) * 0.8);
+  const [kx, kz] = g.kardes ?? [g.x - Math.sin(g.yon) * 0.8, g.z - Math.cos(g.yon) * 0.8]; // varsayılan: oyuncunun arkası
+  if (durum.kardesYaninda) kardes.position.set(kx, 0, kz);
   else kardes.position.set(36, 0, -33.5);
   takip.sifirla();
   kardes.visible = true;
