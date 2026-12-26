@@ -14,7 +14,7 @@ import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
 import { KONUSMA, SON } from './metinler.js';
 import { Veda } from './veda.js';
-import { girisOynat, girisOynuyor } from './giris.js';
+import { araOynat, girisOynat, girisOynuyor } from './giris.js';
 import { TakipKamerasi } from './kamera.js';
 import { Durus } from './durus.js';
 import { Uyari } from './uyari.js';
@@ -440,9 +440,11 @@ const etkilesimler = [
     x: 1.2, z: 0.5, r: 1.6,
     metin: () => (!durum.anahtar1 ? 'Gardiyanın anahtarını kap' : null),
     async yap() {
-      const oyun = miniOyun(gardiyanAnahtari, gardiyan);
-      arayuz.konus(KONUSMA.bogusma);
-      const sonuc = await oyun;
+      kip = 'video';
+      tuslar.clear();
+      document.exitPointerLock?.();
+      await araOynat('bogusma');
+      const sonuc = await miniOyun(gardiyanAnahtari, gardiyan);
       if (sonuc === 'basarisiz') return kaybet('Gardiyan kurtuldu.');
       if (sonuc !== 'basarili') return;
       durum.anahtar1 = true;
@@ -618,7 +620,13 @@ function sonSahneyiBaslat() {
 function sonSahneyiIlerlet(dt) {
   sonSahne.t += dt;
   if (!sonSahne.veda) return gediktenKac(dt);
-  if (sonSahne.veda.ilerle(dt)) bitisEkrani('son-feda', SON.feda.baslik, [...SON.feda.yazilar, kalanYazisi()], SON.feda.ust);
+  if (!sonSahne.veda.ilerle(dt)) return;
+  kip = 'video';
+  document.exitPointerLock?.();
+  sesleriDurdur();
+  araOynat('feda').then(() => {
+    bitisEkrani('son-feda', SON.feda.baslik, [...SON.feda.yazilar, kalanYazisi()], SON.feda.ust);
+  });
 }
 
 function kalanYazisi() {

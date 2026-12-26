@@ -33,6 +33,30 @@ export function girisOynat() {
   oynatildi = oynuyor = true;
   if (!inmis) inis.abort(); // bağlantı oynayan videoya kalsın
 
+  return oynat(inmis ?? YOL, ALTYAZI);
+}
+
+const replikler = {
+  bogusma: [
+    [0.14, 3.05, 'Mahkûm — Anahtarı al! Çabuk, tutamıyorum!'],
+    [3.14, 5.85, 'Gardiyan — Bırak... seni öldürürüm!'],
+  ],
+  feda: [
+    [0.35, 2.95, 'Kardeşine son bir söz verdi.'],
+    [3.2, 5.65, 'Seni buradan çıkaracağım.'],
+    [10.25, 11.95, 'Sözünü tuttu.'],
+    [13.5, 16.5, 'O gece Harput’tan bir kişi kaçtı.'],
+  ],
+};
+
+export function araOynat(ad) {
+  const yol = varlikYolu('gorseller/' + ad + '.mp4');
+  if (!yol || oynuyor) return Promise.resolve();
+  oynuyor = true;
+  return oynat(yol, replikler[ad].map(([bas, son, metin]) => ({ bas, son, metin })));
+}
+
+function oynat(kaynak, altyazi) {
   return new Promise((coz) => {
     const kat = document.createElement('div');
     kat.id = 'giris';
@@ -50,7 +74,7 @@ export function girisOynat() {
     const acilis = performance.now();
     let bitti = false, sonYer = 0;
     let sayac = setTimeout(bitir, BASLAMA_SURESI);
-    const bekleme = setTimeout(() => { if (!sonYer) yazi.textContent = 'Giriş videosu yükleniyor…'; }, 1200);
+    const bekleme = setTimeout(() => { if (!sonYer) yazi.textContent = 'Video yükleniyor…'; }, 1200);
 
     function bitir() {
       if (bitti) return;
@@ -67,7 +91,7 @@ export function girisOynat() {
         setTimeout(() => {
           video.removeAttribute('src');
           video.load();
-          if (inmis) URL.revokeObjectURL(inmis);
+          if (kaynak === inmis) URL.revokeObjectURL(kaynak);
           kat.remove();
         }, 600);
       }, 500);
@@ -76,7 +100,7 @@ export function girisOynat() {
     video.addEventListener('timeupdate', () => {
       const t = video.currentTime;
       if (!t) return;
-      const metin = ALTYAZI.find((a) => t >= a.bas && t < a.son)?.metin ?? '';
+      const metin = altyazi.find((a) => t >= a.bas && t < a.son)?.metin ?? '';
       if (yazi.textContent !== metin) yazi.textContent = metin;
       if (t <= sonYer) return; // ilerlemedi: takılma sayacı sürsün
       sonYer = t;
@@ -96,7 +120,7 @@ export function girisOynat() {
     }, { capture: true, signal });
 
     document.body.append(kat);
-    video.src = inmis ?? YOL;
+    video.src = kaynak;
     video.play().catch(() => {
       if (bitti) return;
       video.muted = true;
