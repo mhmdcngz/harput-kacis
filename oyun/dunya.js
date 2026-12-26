@@ -119,7 +119,7 @@ export function dunyaKur(sahne) {
   engel(57, -12.1, 63, -9.9, 2.4, sur); engel(65, -12.1, 71, -9.9, 2.4, sur);
   // İki nöbetçinin arasındaki güvenli cep
   duvar('z', 74.3, -9.5, -7.5, [], 2.4, sur);
-  duvar('z', 76, -14.5, -9.5, [], 2.4, sur);
+  duvar('z', 76, -14.5, -9, [], 2.4, sur); // cebin ortası iki nöbetçinin de görüşü dışında kalacak kadar uzun
   engel(82, -12.1, 88, -9.9, 2.4, sur); engel(90, -12.1, 96, -9.9, 2.4, sur);
   dis.bitir(sahne);
 
