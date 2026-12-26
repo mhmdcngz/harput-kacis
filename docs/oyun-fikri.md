@@ -7,7 +7,8 @@ Takım: LocalHost · 26 Aralık 2026
 - **Oynanış:** yaklaşık 5 dakika, geri sayım 10 dakika
 - **Yer:** tarayıcı (Chrome), klavye ve fare
 - **Görünüm:** 3D
-- **Harput ögeleri:** Harput Kalesi, eğri minare, su sarnıcı
+- **Görüş:** 3. şahıs
+- **Harput ögeleri:** Harput Kalesi, eğri minare, Süt Kalesi efsanesi, su sarnıcı
 
 ---
 
@@ -30,15 +31,22 @@ Takım: LocalHost · 26 Aralık 2026
 3. Zindanın çıkış kapısında deneriz, **uymaz**. Ne işe yaradığını henüz bilmeyiz.
 4. Kapının yanında saklı **çilingir setini** (3. anahtar) buluruz ve kapıyı **çilingir mini oyunuyla** açarız.
 
-### Gardiyan odası
-1. Kız kardeşimiz gardiyan odasındadır.
-2. Kapıyı **kapı kırma mini oyunuyla** kırar, onu alırız.
+### Işık ve seçim
+1. Zindandan çıkınca bir ışık görürüz ve onu takip ederiz.
+2. Işığın bittiği yerde ekrana seçim gelir: **"Kaç"** ya da **"Kız kardeşin burada, onu da kurtar"**.
 
-### Gizli geçit (su sarnıcı)
-1. Kız kardeşimiz gizli geçidin yerini bilir, bizi oraya götürür.
-2. 2. anahtarın buranın anahtarı olduğu ortaya çıkar.
-3. Tam kapıyı açarken gardiyanlar arkadan saldırır.
-4. Kız kardeşimizi geçirir, kapıyı kapatırız. Gardiyanları oyalarken ölürüz.
+### Yol A: Kız kardeşi kurtar
+1. Gardiyan odasının kapısını **kapı kırma mini oyunuyla** kırar, kız kardeşimizi alırız.
+2. Kız kardeşimiz efsaneyi anlatır: Kalenin harcına süt katılmış, gizli geçide giden yolda duvar parlıyormuş.
+3. Parlayan duvarı takip ederek surlardan geçer, su sarnıcındaki gizli geçide varırız.
+4. 2. anahtarın buranın anahtarı olduğu ortaya çıkar.
+5. Tam kapıyı açarken gardiyanlar arkadan saldırır.
+6. Kız kardeşimizi geçirir, kapıyı kapatırız. Gardiyanları oyalarken ölürüz.
+
+### Yol B: Kaç
+1. Gizli geçidi ve parlayan duvarı hiç öğrenmeyiz.
+2. Surlarda mancınık taşının açtığı gedikten tek başımıza kaçarız.
+3. Son ekranda şu yazar: **"Cebinde, hangi kapıyı açtığını hiç öğrenemediğin bir anahtar kaldı."**
 
 ---
 
@@ -62,14 +70,14 @@ Takım: LocalHost · 26 Aralık 2026
 | Anahtar | Nerede | Neyi açar |
 |---|---|---|
 | **1. anahtar** | Boğuşma sırasında gardiyandan alınır | Hücreyi |
-| **2. anahtar** | Zindan koridorunda, kapıya yakın | Gizli geçidi (zindan kapısında denenir, uymaz) |
+| **2. anahtar** | Zindan koridorunda, kapıya yakın | Gizli geçidi (zindan kapısında denenir, uymaz). Yalnız A yolunda işe yarar |
 | **3. anahtar: çilingir seti** | Zindan kapısının yanındaki nöbetçi masasında, sönük kandilin arkasında. Kolay bulunur | Zindanın çıkış kapısını (mini oyun) |
 
 - **2. anahtar nöbetçiye görünmeden alınır:** Koridordan savaşa koşan son nöbetçi geçer. O gidene kadar saklanırız, sonra anahtarı alırız. Koridor 2. bölümün başı sayılır.
 - **Süre:** Kuşatma başlayınca 10 dakikalık geri sayım başlar. Biterse kaybederiz.
-- **Surlar (3. bölüm):** Gardiyan odasından sarnıca surlardan geçilir.
-- **"Kurtar ya da kaç":** Gardiyan odasının önünde bir yol odaya, bir yol geçide gider. Kaçan oyuncu da aynı geçidi kullanır.
-- **Son:** Hikâyedeki gibi. Kız kardeşimizi kurtarırsak o kaçar, biz ölürüz.
+- **Surlar (3. bölüm):** İki yol da surlardan geçer. A yolu sarnıca, B yolu gediğe çıkar.
+- **"Kurtar ya da kaç":** Işığın sonunda ekrana gelen seçimle belirlenir, sonradan değişmez.
+- **Son:** Kurtarırsak o kaçar, biz ölürüz. Kaçarsak o kalede kalır.
 
 ---
 
