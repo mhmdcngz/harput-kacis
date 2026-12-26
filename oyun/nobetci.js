@@ -9,7 +9,7 @@ const HALKA = 7; // koni iç halkalara bölünür ki basamakların içine batmas
 // Sabit yolda yürür. Görüş konisi yerde görünür ve duvarlarda kesilir.
 export class Nobetci {
   constructor(sahne, { yol, hiz, dongu, menzil = 7, yariAci = Math.PI / 6 }) {
-    Object.assign(this, { yol, hiz, dongu, menzil, yariAci });
+    Object.assign(this, { yol, hiz, dongu, menzil, yariAci, tamMenzil: menzil });
     this.govde = nesne('nobetci', [0.6, 1.8, 0.6], 0xc0392b);
     this.koni = new THREE.Mesh(
       new THREE.BufferGeometry(),
@@ -30,6 +30,9 @@ export class Nobetci {
     sahne.add(this.govde, this.koni);
     this.sifirla();
   }
+
+  // Eğilen oyuncu daha yakından görülür; yerdeki kırmızı alan da o kadar kısalır. oran: 0..1
+  menziliAyarla(oran) { this.menzil = this.tamMenzil * oran; }
 
   sifirla(etkin = true) {
     this.hedef = 1;
@@ -113,13 +116,14 @@ export class Nobetci {
   }
 
   // Oyuncu kısacık (0,3 sn) koninin içinde kalırsa ya da nöbetçiye değerse yakalanır.
-  yakaladiMi(oyuncu, dt) {
+  // boy: oyuncunun görülen yüksekliği; eğilince alçak eşyanın arkasında görünmez.
+  yakaladiMi(oyuncu, dt, boy = GOZ) {
     if (!this.etkin || this.bitti) return false;
     const dx = oyuncu.x - this.konum.x, dz = oyuncu.z - this.konum.z;
     const uzaklik = Math.hypot(dx, dz);
     if (uzaklik > this.menzil) { this.gorme = 0; return false; }
     const goz = { x: this.konum.x, y: GOZ, z: this.konum.z };
-    const acikGorus = isin(goz, { x: oyuncu.x, y: GOZ, z: oyuncu.z }) === 1;
+    const acikGorus = isin(goz, { x: oyuncu.x, y: boy, z: oyuncu.z }) === 1;
     if (uzaklik < 0.8 && acikGorus) return true;
     this.gorme = acikGorus && this.konide(oyuncu) ? this.gorme + dt : 0;
     return this.gorme > 0.3;

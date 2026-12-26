@@ -10,6 +10,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #sure.az { color: #ff6a4d; }
 #cantada { right: 22px; max-width: 30vw; text-align: right; color: #f2c66d; }
 #ileti { z-index: 1; left: 15%; right: 15%; bottom: 20%; text-align: center; font-size: 1.15em; }
+#acil { z-index: 1; left: 50%; top: 23%; transform: translateX(-50%); width: max-content; max-width: 70%; box-sizing: border-box; padding: .4em .9em; text-align: center; font-size: 1.15em; color: #ffc46b; background: #000a; border-radius: 6px; }
+#acil:empty { display: none; }
 #ipucu { left: 50%; bottom: 10%; transform: translateX(-50%); padding: .4em .9em; background: #000a; border-radius: 6px; white-space: nowrap; }
 #ipucu:empty { display: none; }
 #bolum { left: 0; right: 0; top: 24%; text-align: center; font-size: 2em; font-weight: 700; opacity: 0; transition: opacity .5s; }

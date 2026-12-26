@@ -138,12 +138,31 @@ export function kapiKur(sahne, ad, x, z, dikey, renk, yon = 1) {
     ? { x0: x - 0.1, x1: x + 0.1, z0: z - 0.6, z1: z + 0.6, h: 2.2 }
     : { x0: x - 0.6, x1: x + 0.6, z0: z - 0.1, z1: z + 0.1, h: 2.2 };
   engeller.push(e);
+  const aci = (acik) => kapaliAci + (acik ? yon * Math.PI / 2.1 : 0);
+  let kilitsiz = false; // bir kez açıldı, artık oyuncu açıp kapatabilir
+  let bekle = 0; // art arda basılan E kapıyı hemen geri çevirmesin (sn)
+  let hedef = null; // dönen kanadın varacağı açı
   return {
-    grup,
+    grup, x, z, dikey,
     acikMi: () => !!e.acik,
+    kilitsizMi: () => kilitsiz,
+    hazirMi: () => kilitsiz && bekle <= 0,
     ayarla(acik, yalnizGoruntu = false) {
-      if (!yalnizGoruntu) e.acik = acik;
-      grup.rotation.y = kapaliAci + (acik ? yon * Math.PI / 2.1 : 0);
+      if (!yalnizGoruntu) { e.acik = kilitsiz = acik; bekle = 1; }
+      hedef = null;
+      grup.rotation.y = aci(acik);
+    },
+    // Kilidi açılmış kapıyı açar ya da kapatır
+    cevir() {
+      e.acik = !e.acik;
+      hedef = aci(e.acik);
+      bekle = 0.5;
+    },
+    ilerle(dt) {
+      bekle -= dt;
+      if (hedef === null) return;
+      const fark = hedef - grup.rotation.y, adim = 4.5 * dt;
+      if (Math.abs(fark) <= adim) { grup.rotation.y = hedef; hedef = null; } else grup.rotation.y += Math.sign(fark) * adim;
     },
   };
 }
