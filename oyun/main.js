@@ -12,6 +12,7 @@ import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
 import { KONUSMA, SON } from './metinler.js';
 import { Veda } from './veda.js';
+import { delinirYap, delik } from './delik.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
 import cilingir from '../mini-oyunlar/cilingir.js';
 import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
@@ -74,6 +75,8 @@ addEventListener('resize', boyutla);
 boyutla();
 
 dunyaKur(sahne);
+// Kamera ile oyuncu arasına giren duvarlar delinir (delik.js)
+sahne.traverse((n) => { if (n.isMesh) delinirYap(n.material); });
 const disarisi = new THREE.Group(); // şehir, kuşatma, gökyüzü; kapalı yerlerde çizilmez
 sahne.add(disarisi);
 kaleKur(disarisi);
@@ -166,6 +169,7 @@ function dunyayiDurumaGoreKur() {
   isikYolu.kapat(); // ışık yolun başından yeniden başlasın
   isigiAyarla();
   kapilar.gecit.ayarla(false);
+  for (const k of Object.values(kapilar)) k.grup.traverse((n) => { if (n.isMesh) [n.material].flat().forEach(delinirYap); });
   bogusmayiGoster();
   anahtarNesnesi.visible = !durum.anahtar2;
   cilingirNesnesi.visible = !durum.anahtar3;
@@ -687,8 +691,9 @@ function adim(dt) {
   }
 }
 
-const bakis = new THREE.Vector3(), kameraHedefi = new THREE.Vector3(), kameraBakisi = new THREE.Vector3();
-let gorunenEgim = kameraEgimi, bakisY = 0;
+const bakis = new THREE.Vector3(), kameraHedefi = new THREE.Vector3(), kameraBakisi = new THREE.Vector3(), ayak = new THREE.Vector3();
+const EN_DIK = 0.8, EN_DIK_ZINDAN = 1.02; // zindan duvarları daha yüksek
+let gorunenEgim = kameraEgimi, gorunenUzaklik = 1, delikOrani = 1, bakisY = 0;
 function kameraIsini(egim) {
   const uzaklik = 5.5, c = Math.cos(egim);
   kameraHedefi.set(
@@ -702,11 +707,19 @@ function kameraIsini(egim) {
 function kamerayiYerlestir(dt = 1) {
   bakisY += (oyuncu.position.y - bakisY) * Math.min(1, 10 * dt); // basamakta zıplamasın
   bakis.set(oyuncu.position.x, bakisY + 0.9, oyuncu.position.z);
+  // Arkada duvar varsa kamera biraz yükselir (en çok EN_DIK), yetmezse biraz yaklaşır; kalan duvar delinir.
   let egim = kameraEgimi;
-  while (egim < 1.35 && kameraIsini(egim) < 1) egim += 0.05;
-  gorunenEgim += (egim - gorunenEgim) * Math.min(1, 10 * dt);
-  const t = kameraIsini(gorunenEgim);
-  kamera.position.lerpVectors(bakis, kameraHedefi, t < 1 ? Math.max(0.12, t - 0.06) : 1);
+  const zindanda = bakis.x < 22;
+  const enDik = zindanda ? EN_DIK_ZINDAN : EN_DIK;
+  while (egim < enDik && kameraIsini(egim) < 1) egim += 0.05;
+  gorunenEgim += (egim - gorunenEgim) * Math.min(1, 8 * dt);
+  // Göğüs ya da ayaklar duvarın arkasında mı?
+  ayak.set(bakis.x, bakisY + 0.1, bakis.z);
+  const engelli = kameraIsini(gorunenEgim) < 1 || isin(ayak, kameraHedefi) < 1;
+  delikOrani += ((engelli ? (zindanda ? 1.6 : 1) : 0.35) - delikOrani) * Math.min(1, 8 * dt); // önü açıkken küçük kalır
+  const istenen = engelli && !zindanda ? 0.84 : 1;
+  gorunenUzaklik += (istenen - gorunenUzaklik) * Math.min(1, 5 * dt);
+  kamera.position.lerpVectors(bakis, kameraHedefi, gorunenUzaklik);
   kameraBakisi.set(bakis.x, bakisY + 1.4, bakis.z);
   if (kip === 'manzara') {
     // Yumuşak git, bekle, dön
@@ -743,11 +756,15 @@ cizici.setAnimationLoop((simdi) => {
   if (kip !== 'ekran') arayuz.ustuYaz(durum, gorevMetni());
   if (kip !== 'secim') isikYolu.guncelle(dt, oyuncu.position);
   parilti.guncelle(dt);
+  delik.acik.value = (kip === 'oyna' || kip === 'karanlik' || kip === 'secim' || (kip === 'son' && !sonSahne.veda)) && !kameraDonusu ? 1 : 0;
   havayiAyarla(dt);
   // Mini oyun sürerken kamera onundur
   if (mini) miniKare(Math.min(dt, 0.1));
   else if (kip === 'son' && sonSahne.veda) sonSahne.veda.kameraKur();
   else if (kip !== 'ekran' || !sonSahne?.veda) kamerayiYerlestir(dt);
+  delik.boyut.value.set(2.7 * delikOrani, 2.1 * delikOrani);
+  kamera.updateMatrixWorld();
+  delik.merkez.value.set(oyuncu.position.x, oyuncu.position.y + 1, oyuncu.position.z).applyMatrix4(kamera.matrixWorldInverse);
   cizici.render(sahne, kamera);
 });
 
