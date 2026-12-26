@@ -104,36 +104,56 @@ export function nesne(ad, [en, boy, derinlik], renk) {
   return grup;
 }
 
-// Klipteki ayakların gidip geldiği yoldan, klibin hangi hıza göre yapıldığını bulur (m/sn).
-function klipHizi(model, mikser, klip, yerde, varsayilan) {
+// Ayağın yere basarken geriye gittiği ortalama hız (m/sn).
+function klipHizi(model, mikser, klip, varsayilan) {
   const ayak = model.getObjectByName('ayakSol') ?? model.getObjectByName('footl');
-  if (!ayak) return varsayilan;
+  if (!ayak || !(klip.duration > 0)) return varsayilan;
   const eylem = mikser.clipAction(klip).play();
   const p = new THREE.Vector3(), ters = new THREE.Matrix4();
-  let az = Infinity, cok = -Infinity;
-  for (let i = 0; i < 24; i++) {
-    mikser.setTime((klip.duration * i) / 24);
+  const sayi = 48, ornekler = [];
+  let taban = Infinity;
+  for (let i = 0; i < sayi; i++) {
+    mikser.setTime((klip.duration * i) / sayi);
     model.parent.updateWorldMatrix(true, true);
     p.setFromMatrixPosition(ayak.matrixWorld).applyMatrix4(ters.copy(model.parent.matrixWorld).invert());
-    az = Math.min(az, p.z);
-    cok = Math.max(cok, p.z);
+    ornekler.push({ y: p.y, z: p.z });
+    taban = Math.min(taban, p.y);
   }
   eylem.stop();
-  return (cok - az) / (klip.duration * yerde) || varsayilan;
+  const yollar = [];
+  for (let i = 0; i < sayi; i++) {
+    const a = ornekler[i], b = ornekler[(i + 1) % sayi];
+    if (Math.max(a.y, b.y) > taban + 0.03 || b.z >= a.z) continue;
+    yollar.push(a.z - b.z);
+  }
+  const esik = Math.max(...yollar) * 0.5;
+  let yol = 0, adet = 0;
+  for (const mesafe of yollar) {
+    if (mesafe < esik) continue;
+    yol += mesafe;
+    adet++;
+  }
+  const hiz = yol / (adet * klip.duration / sayi);
+  return Number.isFinite(hiz) && hiz > 0 ? hiz : varsayilan;
 }
 
 function canlandirici(grup, model, klipler) {
   const mikser = new THREE.AnimationMixer(model);
   const bul = (desen) => klipler.find((a) => desen.test(a.name));
   const dur = bul(/idle/i) ?? klipler[0], yuru = bul(/walk/i) ?? dur, kos = bul(/run/i) ?? yuru;
+  const yuruHizi = yuru === dur ? 1.6 : klipHizi(model, mikser, yuru, 1.6);
   const c = {
-    grup, mikser, hiz: 0, son: grup.position.clone(),
-    yuruHizi: yuru === dur ? 1.6 : klipHizi(model, mikser, yuru, 0.55, 1.6),
-    kosHizi: kos === dur ? 4.5 : klipHizi(model, mikser, kos, 0.38, 4.5),
+    grup, mikser, hiz: 0, faz: 0, son: grup.position.clone(),
+    yuruHizi,
+    kosHizi: kos === yuru ? yuruHizi : klipHizi(model, mikser, kos, 4.5),
   };
-  // Üçü hep çalar, ağırlıkları hıza göre değişir; böylece geçişte sıçrama olmaz.
+  // Yürüme ve koşmanın zamanını ortak adım fazı belirler.
   c.eylem = [dur, yuru, kos].map((k) => mikser.clipAction(k));
-  c.eylem.forEach((e, i) => { e.enabled = true; e.setEffectiveWeight(i ? 0 : 1).play(); });
+  c.eylem.forEach((e) => {
+    e.enabled = true;
+    e.timeScale = e === c.eylem[0] ? 1 : 0;
+    e.setEffectiveWeight(e === c.eylem[0] ? 1 : 0).play();
+  });
   c.eylem[0].time = Math.random() * dur.duration;
   canlandiricilar.add(c);
 }
@@ -149,21 +169,22 @@ export function canlandir(dt) {
     let v = Math.hypot(p.x - c.son.x, p.z - c.son.z) / dt;
     c.son.copy(p);
     if (v > 9) v = 0; // ışınlandı (kayıt noktasına dönüş)
-    c.hiz += (v - c.hiz) * (1 - Math.exp(-12 * dt));
+    c.hiz += (v - c.hiz) * (1 - Math.exp(-24 * dt));
     const [dur, yuru, kos] = c.eylem;
-    const hareket = THREE.MathUtils.smoothstep(c.hiz, 0.08, 0.7);
-    const kosma = kos === yuru ? 0 : THREE.MathUtils.smoothstep(c.hiz, c.yuruHizi * 1.65, c.yuruHizi * 2.15);
+    const hareket = kos === dur ? 0 : THREE.MathUtils.smoothstep(c.hiz, 0.08, 1.5);
+    const kosma = kos === yuru ? 0 : yuru === dur ? 1 : THREE.MathUtils.smoothstep(c.hiz, 2.5, 3.4);
     dur.setEffectiveWeight(1 - hareket);
+    const yuruSure = yuru.getClip().duration, kosSure = kos.getClip().duration;
+    const boy = THREE.MathUtils.lerp(c.yuruHizi * yuruSure, c.kosHizi * kosSure, kosma);
+    const tempo = boy > 0 ? THREE.MathUtils.clamp(v / boy, 0, 2.5) : 0;
+    c.faz = (c.faz + tempo * dt) % 1;
     if (yuru !== dur) {
       yuru.setEffectiveWeight(hareket * (1 - kosma));
-      yuru.timeScale = THREE.MathUtils.clamp(c.hiz / c.yuruHizi, 0.6, 1.8);
+      yuru.time = c.faz * yuruSure;
     }
     if (kos !== yuru) {
       kos.setEffectiveWeight(hareket * kosma);
-      kos.timeScale = THREE.MathUtils.clamp(c.hiz / c.kosHizi, 0.7, 1.5);
-      // İki klibin adımları aynı ayakla atılsın
-      const [onde, izleyen] = kosma > 0.5 ? [kos, yuru] : [yuru, kos];
-      izleyen.time = (onde.time / onde.getClip().duration) * izleyen.getClip().duration;
+      kos.time = c.faz * kosSure;
     }
     c.mikser.update(dt);
   }

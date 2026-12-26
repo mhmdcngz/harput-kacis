@@ -630,25 +630,54 @@ addEventListener('mousemove', (olay) => {
 
 // ---------- Güncelleme ----------
 const hizVektoru = new THREE.Vector3(), istenenHiz = new THREE.Vector3();
+const adimDenemesi = new THREE.Vector3();
 function yuru(dt) {
+  if (dt <= 0) return;
   if (tuslar.has('ArrowLeft')) takipKamerasi.yon += 2 * dt;
   if (tuslar.has('ArrowRight')) takipKamerasi.yon -= 2 * dt;
   const ileri = tuslar.has('KeyW') - tuslar.has('KeyS');
   const sag = tuslar.has('KeyD') - tuslar.has('KeyA');
   const s = Math.sin(takipKamerasi.yon), c = Math.cos(takipKamerasi.yon);
   istenenHiz.set(s * ileri - c * sag, 0, c * ileri + s * sag);
+  let ustHiz = KOSMA_HIZI;
   if (ileri || sag) {
-    istenenHiz.setLength(egik ? EGILME_HIZI : tuslar.has('ShiftLeft') || tuslar.has('ShiftRight') ? YURUME_HIZI : KOSMA_HIZI);
-    aciyaDon(oyuncu, Math.atan2(istenenHiz.x, istenenHiz.z), 11, dt);
+    const hiz = egik ? EGILME_HIZI : tuslar.has('ShiftLeft') || tuslar.has('ShiftRight') ? YURUME_HIZI : KOSMA_HIZI;
+    istenenHiz.setLength(hiz);
+    // Duvarın izin verdiği yönü kapı hizalamasından önce bul.
+    adimDenemesi.copy(oyuncu.position).addScaledVector(istenenHiz, dt);
+    const { x, z } = adimDenemesi;
+    carpistir(adimDenemesi, gecitUzakligi(adimDenemesi) < 1.1 ? 0.24 : 0.35);
+    const duvar = Math.hypot(adimDenemesi.x - x, adimDenemesi.z - z) > 1e-7;
+    adimDenemesi.sub(oyuncu.position);
+    const oran = duvar ? adimDenemesi.length() / (hiz * dt) : 0;
+    const karisim = THREE.MathUtils.smoothstep(oran, 0.25, 0.6);
+    const yon = karisim > 0 ? adimDenemesi.setLength(hiz).lerp(istenenHiz, 1 - karisim) : istenenHiz;
+    const aci = Math.atan2(yon.x, yon.z) - oyuncu.rotation.y;
+    const fark = Math.atan2(Math.sin(aci), Math.cos(aci));
+    const sinir = 10.5 * dt;
+    oyuncu.rotation.y += THREE.MathUtils.clamp(fark * (1 - Math.exp(-24 * dt)), -sinir, sinir);
+
+    if (duvar) {
+      hizVektoru.lerp(istenenHiz, 1 - Math.exp(-11 * dt));
+    } else {
+      // Keskin dönüşte hız kes, gövdenin baktığı yöne ilerle.
+      const hedef = hiz * (1 - 0.85 * THREE.MathUtils.smoothstep(Math.abs(fark), Math.PI / 3, 5 * Math.PI / 6));
+      const oncekiHiz = hizVektoru.length();
+      const v = THREE.MathUtils.lerp(oncekiHiz, hedef, 1 - Math.exp(-(hedef < oncekiHiz ? 22 : 11) * dt));
+      hizVektoru.set(Math.sin(oyuncu.rotation.y) * v, 0, Math.cos(oyuncu.rotation.y) * v);
+    }
+  } else {
+    // Durmaya yaklaştıkça fren hafifler, yol ortalama hızdan hesaplanır.
+    const v = hizVektoru.length();
+    if (!v) return;
+    ustHiz = Math.max(0, Math.sqrt(v) - 7.5 * dt) ** 2;
+    hizVektoru.setLength((v + ustHiz) / 2);
   }
-  // Kalkış ve duruş yumuşak
-  hizVektoru.lerp(istenenHiz, 1 - Math.exp(-(ileri || sag ? 11 : 15) * dt));
-  if (hizVektoru.lengthSq() < 0.0025) { hizVektoru.set(0, 0, 0); return; }
   const { x, z } = oyuncu.position;
   oyuncu.position.addScaledVector(hizVektoru, dt);
   gecideHizala(oyuncu.position, hizVektoru.x * dt, hizVektoru.z * dt);
   carpistir(oyuncu.position, gecitUzakligi(oyuncu.position) < 1.1 ? 0.24 : 0.35);
-  hizVektoru.set((oyuncu.position.x - x) / dt, 0, (oyuncu.position.z - z) / dt).clampLength(0, KOSMA_HIZI); // duvarda hız kesilir
+  hizVektoru.set((oyuncu.position.x - x) / dt, 0, (oyuncu.position.z - z) / dt).clampLength(0, ustHiz); // duvarda hız kesilir
 }
 
 // Eğilme ve zıplama. Oyun havadayken durursa (seçim, manzara, yakalanma) karakter yine yere iner.
