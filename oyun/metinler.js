@@ -16,6 +16,12 @@ export const KONUSMA = {
   secim: [{ kim: BIZ, soz: 'Kardeşim... o da burada.', sn: 2.6 }], // seçim ekranı bu bitince açılır
   suphe: [{ kim: NOBETCI, soz: 'Kim var orada?', sn: 2 }],
   yakalandi: [{ kim: NOBETCI, soz: 'Yakaladım seni!', sn: 1.9 }],
+  // Gardiyan odasının şifresi; sıra durum.sifre ile, tıklar mini-oyunlar/sifre.js'teki SIRALAR ile aynı
+  sifre: [
+    { kim: KARDES, soz: 'Abi! Kapıyı her açtıklarında saydım: iki sağa, bir sola, üç sağa.', sn: 6 },
+    { kim: KARDES, soz: 'Abi! Kapıyı her açtıklarında saydım: bir sola, üç sağa, iki sola.', sn: 6 },
+    { kim: KARDES, soz: 'Abi! Kapıyı her açtıklarında saydım: üç sağa, iki sola, bir sağa.', sn: 6 },
+  ],
   kapiKirildi: [{ kim: KARDES, soz: 'Abi! Geleceğini biliyordum.', sn: 3.5 }],
   efsane: [
     { kim: KARDES, soz: 'Abi, bu kale yapılırken su yokmuş, harcına süt katmışlar. Derler ki gizli geçide giden duvar geceleri parlarmış.', sn: 8.5 },

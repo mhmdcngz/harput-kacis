@@ -16,10 +16,13 @@ import { girisOynat } from './giris.js';
 import { TakipKamerasi } from './kamera.js';
 import { Durus } from './durus.js';
 import { Uyari } from './uyari.js';
+import { SIFRELI_KAPI, gecitte } from './ortulu-gecit.js';
 import { Alarm } from './alarm.js';
+import { anahtarYap } from '../mini-oyunlar/anahtar.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
 import cilingir from '../mini-oyunlar/cilingir.js';
 import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
+import sifre, { kilitTak } from '../mini-oyunlar/sifre.js';
 import final from '../mini-oyunlar/final.js';
 import { kardesTakibi } from '../mini-oyunlar/kiz-kardes.js';
 
@@ -106,7 +109,11 @@ const gardiyan = koy('gardiyan', [0.6, 1.8, 0.6], 0x8e2f24, 1.3, -0.45);
 const mahkum = koy('mahkum', [0.6, 1.8, 0.6], 0xb08d57, 1.3, -1.1);
 koy('masa', [1.4, 0.8, 0.7], 0x6b4423, 20.2, -19.35);
 koy('kandil', [0.2, 0.35, 0.2], 0x8a7a3a, 20.2, -19.15, 0.8);
-const anahtarNesnesi = koy('anahtar', [0.4, 0.12, 0.15], 0xffd34d, 15.6, -13.4, 0.82);
+const anahtarNesnesi = anahtarYap(THREE); // sandığın üstünde yatar, boğumu tahtaya değer
+anahtarNesnesi.scale.setScalar(1.6);
+anahtarNesnesi.rotation.set(-Math.PI / 2, 0, 0.45);
+anahtarNesnesi.position.set(15.53, zeminY(15.6, -13.4) + 0.836, -13.54);
+sahne.add(anahtarNesnesi);
 const cilingirNesnesi = koy('cilingir-seti', [0.35, 0.1, 0.2], 0xc8d0d8, 20.2, -19.52, 0.8);
 
 const sonNobetci = new Nobetci(sahne, { yol: [[-7.4, -1.5], [20.5, -1.5], [20.5, -18.5], [24, -18.5]], hiz: 5.5, dongu: false, menzil: 8 });
@@ -148,7 +155,9 @@ let kip = 'ekran';
 let oturum = 0; // yeniden başlayınca eski mini oyun ve bekleme sonuçlarını geçersiz kılar
 let nobetciBekleme = null; // koridora ilk adımdan sonra nöbetçinin gelişine kalan süre
 let anahtarDenendi = false;
-let odaKirildi = false;
+if (SIFRELI_KAPI) kilitTak(THREE, kapilar.oda.grup);
+let odaKirildi = false; // gardiyan odasının kapısı açıldı
+let sifreSoylendi = false, sifreDuyuldu = false; // bu gelişte söylendi, en az bir kez sonuna kadar dinlendi
 let surYarisi = false; // ilk sur nöbetçisi geçildi: kaybedince aradaki cepten devam
 const takipKamerasi = new TakipKamerasi(kamera, oyuncu);
 const uyari = new Uyari(sahne, [sonNobetci, ...nobetciler]);
@@ -196,6 +205,7 @@ function dunyayiDurumaGoreKur() {
   nobetciler.forEach((n) => n.sifirla(true));
   taslar.sifirla();
   nobetciBekleme = null;
+  sifreSoylendi = false;
   anahtarDenendi = gecildi('zindan-kapisi');
   finalGardiyanlari.forEach((n) => { n.visible = false; });
   if (durum.kardesYaninda) kardes.position.set(g.x - Math.sin(g.yon) * 0.8, 0, g.z - Math.cos(g.yon) * 0.8);
@@ -237,7 +247,7 @@ function secimiAc() {
     isigiAyarla();
     arayuz.ileti(secim === 'kac'
       ? 'Tek başınasın. Işık seni surlara götürüyor.'
-      : 'Kız kardeşin gardiyan odasında. Işığı takip et, kapıyı kır.', 6);
+      : 'Kız kardeşin gardiyan odasında. Işığı takip et, ' + (SIFRELI_KAPI ? 'kapının önünde onu dinle.' : 'kapıyı kır.'), 6);
     kip = 'oyna';
     fareyiKilitle();
   });
@@ -260,7 +270,7 @@ function gorevKaydet(ad) {
 function yeniOyun() {
   oturum++;
   durumuSifirla(baslangicSuresi);
-  manzaraGorundu = odaKirildi = surYarisi = false;
+  manzaraGorundu = odaKirildi = surYarisi = sifreDuyuldu = false;
   dunyayiDurumaGoreKur();
   arayuz.karart(null);
   arayuz.ustuGoster(true);
@@ -488,10 +498,10 @@ const etkilesimler = [
   },
   {
     x: 36, z: -29.6, r: 1.5,
-    metin: () => (durum.secim !== 'kurtar' || kapilar.oda.kilitsizMi() ? null : 'Gardiyan odasının kapısını kır'),
+    metin: () => (durum.secim !== 'kurtar' || kapilar.oda.kilitsizMi() ? null : !SIFRELI_KAPI ? 'Gardiyan odasının kapısını kır' : sifreDuyuldu ? 'Şifreli kilidi çevir' : null),
     async yap() {
-      const sonuc = await miniOyun(kapiKirma, kapilar.oda.grup);
-      if (sonuc === 'basarisiz') return kaybet('Gürültüyü duyan gardiyanlar seni yakaladı.');
+      const sonuc = await miniOyun(SIFRELI_KAPI ? sifre : kapiKirma, kapilar.oda.grup);
+      if (sonuc === 'basarisiz') return kaybet(SIFRELI_KAPI ? 'Kilidin sesini duyan gardiyanlar seni yakaladı.' : 'Gürültüyü duyan gardiyanlar seni yakaladı.');
       if (sonuc !== 'basarili') return;
       odaKirildi = true;
       kapilar.oda.ayarla(true);
@@ -690,6 +700,12 @@ function bolgeleriDenetle() {
   if (gecildi('avlu')) {
     if (!durum.secim && (Math.hypot(x - SECIM_YERI.x, z - SECIM_YERI.z) < SECIM_YERI.r || Math.hypot(x - 36, z + 29.5) < 3 || (x > 46.5 && x < 50 && z > -13.5))) return secimiSor();
     if (durum.secim === 'kurtar' && !durum.kardesYaninda && x > 48.6 && x < 50 && z > -12 && z < -9) arayuz.ileti('Kız kardeşini bırakıp gidemezsin.', 2);
+    if (SIFRELI_KAPI && durum.secim === 'kurtar' && !kapilar.oda.kilitsizMi()) {
+      if (!sifreSoylendi && gecitte(oyuncu.position) && z < -26) {
+        sifreSoylendi = true;
+        arayuz.konus([KONUSMA.sifre[durum.sifre]], null, () => { sifreDuyuldu = true; });
+      } else if (sifreSoylendi && sifreDuyuldu && Math.hypot(x - 36, z + 30) > 7) sifreSoylendi = false; // uzaklaşıp dönen yeniden duyar
+    }
     if (durum.secim === 'kac' && !gedik.basladi && x > 97.2 && x < 102) {
       gedik.baslat();
       taslar.sifirla(); // havadaki taş ve işareti donup kalmasın
@@ -723,7 +739,8 @@ function gorevMetni() {
     case 'avlu':
       if (!durum.secim) return 'Işığı takip et';
       if (durum.secim === 'kac') return 'Işığı takip et, surlara çık';
-      return kapilar.oda.kilitsizMi() ? 'Kız kardeşini kurtar' : 'Gardiyan odasının kapısını kır';
+      return kapilar.oda.kilitsizMi() ? 'Kız kardeşini kurtar' : !SIFRELI_KAPI ? 'Gardiyan odasının kapısını kır'
+        : sifreDuyuldu ? 'Kilidi kız kardeşinin söylediği sırayla çevir' : sifreSoylendi ? 'Kız kardeşini dinle' : 'Gardiyan odasının kapısına git';
     case 'oda': return parilti.grup.visible ? 'Parlayan duvarı takip et' : 'Kız kardeşini dinle';
     case 'surlar':
       if (durum.secim === 'kurtar') return 'Parlayan duvarı takip et, nöbetçilere görünme';

@@ -2,6 +2,7 @@
 // Duvarların kendisine dokunmaz; önlerine yalnız derzleri çizilmiş saydam yüzeyler koyar.
 import * as THREE from 'three';
 import { dunyaUV } from './doku.js';
+import { GECIT, SIFRELI_KAPI } from './ortulu-gecit.js';
 
 const PAY = 0.08;
 const UST = 2.6;
@@ -9,7 +10,9 @@ const UST = 2.6;
 const YUZLER = [
   ['z', 33.15, -34.8, -30.2, 1], ['z', 38.85, -34.8, -30.2, -1],
   ['x', -30.15, 33.2, 35.4, -1], ['x', -30.15, 36.6, 38.8, -1],
-  ['x', -29.85, 36.7, 49.8, 1],
+  // odanın önündeki örtülü geçit: önce içi, çıkınca dış yüzü
+  ...(SIFRELI_KAPI ? [['z', GECIT.x + GECIT.yari, GECIT.z0, GECIT.z1 - 0.1, -1, 2.3]] : []),
+  ['x', -29.85, SIFRELI_KAPI ? 37.35 : 36.7, 49.8, 1],
   ['z', 49.85, -29.8, -11.6, -1],
   ['x', -7.65, 50.2, 74.1, -1, 1.05],
   ['x', -9.9, 57, 63, 1, 2.35], ['x', -9.9, 65, 71, 1, 2.35],
