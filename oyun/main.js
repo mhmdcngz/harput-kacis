@@ -37,7 +37,8 @@ const GORUS_ACISI = 65;
 const KUZEY = Math.PI, DOGU = Math.PI / 2;
 
 // Deneme için: geliştirme sunucusunda ?sure=20 geri sayımı kısaltır.
-const baslangicSuresi = (import.meta.env.DEV && Number(new URLSearchParams(location.search).get('sure'))) || TOPLAM_SURE;
+const ZOR_SURE = 480; // Zor modda süre 8 dakika (sn)
+const baslangicSuresi = () => (import.meta.env.DEV && Number(new URLSearchParams(location.search).get('sure'))) || (durum.zor ? ZOR_SURE : TOPLAM_SURE);
 
 // ---------- Sahne ----------
 const tuval = document.getElementById('sahne');
@@ -287,7 +288,7 @@ function gorevKaydet(ad) {
 
 function yeniOyun() {
   oturum++;
-  durumuSifirla(baslangicSuresi);
+  durumuSifirla(baslangicSuresi());
   manzaraGorundu = odaKirildi = surYarisi = sifreDuyuldu = false;
   dunyayiDurumaGoreKur();
   arayuz.karart(null);
@@ -946,11 +947,11 @@ cizici.setAnimationLoop((simdi) => {
 dunyayiDurumaGoreKur();
 const baslangicEkrani = () => arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
   '1122. Kız kardeşinle birlikte esir düştün. Gözünü Harput Kalesi\'nin zindanında açtın.',
-  'Kale kuşatma altında. Nöbetçiler surlara koşuyor, 10 dakikan var.',
+  'Kale kuşatma altında. Nöbetçiler surlara koşuyor, vaktin az.',
   '<b>WASD</b> koş · <b>Shift</b> yavaş yürü · <b>C</b> eğil · <b>Boşluk</b> zıpla · <b>Fare</b> ya da <b>ok tuşları</b> bak · <b>E</b> etkileşim, kapı aç/kapat',
 ], [
-  { yazi: 'Kolay', aciklama: 'Ne yapacağın ekranda yazar.', deger: false },
-  { yazi: 'Zor', aciklama: 'İpucu yok, yolunu kendin bul.', deger: true },
+  { yazi: 'Kolay', aciklama: 'Ne yapacağın ekranda yazar. 10 dakika.', deger: false },
+  { yazi: 'Zor', aciklama: 'İpucu yok, yolunu kendin bul. 8 dakika.', deger: true },
 ], (zor) => { durum.zor = zor; girisOynat().then(yeniOyun); });
 baslangicEkrani();
 
