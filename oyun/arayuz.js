@@ -1,4 +1,5 @@
 import { gorselYolu } from './varliklar.js';
+import { soyle, sus, kalanSoz } from './konusma.js';
 
 const kok = document.getElementById('arayuz');
 kok.innerHTML = `
@@ -37,6 +38,7 @@ let bekleyenIleti = null; // konuşma sürerken gelen son ileti, konuşma bitinc
 // Boş metin her şeyi (sıradaki konuşmalar dahil) siler.
 export function ileti(metin, saniye = 5) {
   if (!metin) {
+    sus();
     clearTimeout(iletiSayaci);
     konusmalar = [];
     konusuluyor = false;
@@ -60,14 +62,23 @@ function sonrakiSoz() {
   const s = konusmalar.shift();
   konusuluyor = !!s;
   if (!s) {
+    sus();
     yaz(al('ileti'), '');
     if (bekleyenIleti) ileti(...bekleyenIleti);
     bekleyenIleti = null;
     return;
   }
   yaz(al('ileti'), `${s.kim}: “${s.soz}”`);
-  iletiSayaci = setTimeout(sonrakiSoz, s.sn * 1000);
+  soyle(s.soz);
+  iletiSayaci = setTimeout(sozuBitir, s.sn * 1000);
   s.basla();
+}
+
+// Ses yazıdan uzunsa yazı ses bitene kadar kalır (bir kez uzar ki takılan ses oyunu bekletmesin).
+function sozuBitir(uzadi) {
+  const kalan = uzadi ? 0 : kalanSoz();
+  if (kalan) iletiSayaci = setTimeout(sozuBitir, kalan * 1000 + 250, true);
+  else sonrakiSoz();
 }
 
 let bolumSayaci;

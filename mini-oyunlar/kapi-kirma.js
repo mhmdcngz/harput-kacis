@@ -2,6 +2,8 @@
 // Gösterge yeşile her geldiğinde taş düşmez; ıslık yoksa beklemek gerekir.
 // Kamerayı, kapıyı (hedef) ve oyuncuyu oyun verir, bitince eski hâline de oyun getirir.
 
+import { soyle } from '../oyun/konusma.js';
+
 // ---------- Zorluk ayarı ----------
 const ARALIK = 1.5;     // göstergenin yeşile iki gelişi arasındaki süre (sn). Küçülürse gösterge hızlanır.
 const TOLERANS = 0.15;  // taştan bu kadar önce ya da sonra vurmak isabettir (sn). Yeşil alan buna göre çizilir.
@@ -82,7 +84,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
         yazi('Kapı gevşedi, sesi kimse duymadı.', '#b9e58c', t, 2);
       } else {
         yazi(tasVar(k) ? 'Gardiyan: “Bu ne?”' : 'Taş düşmedi, sesin duyuldu! Gardiyan: “Bu ne?”', '#ff9b7a', t, 2.5);
-        ses.gardiyan();
+        if (!soyle('Bu ne?', 0.35)) ses.gardiyan(); // ses dosyası yoksa kodla üretilen
       }
       if (sonuc) sonucAni = t;
     }

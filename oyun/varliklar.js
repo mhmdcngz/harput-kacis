@@ -30,6 +30,7 @@ export function sesCal(ad, { dongu = false, siddet = 0.7 } = {}) {
   ses.currentTime = 0;
   ses.play().catch(() => {});
 }
+export const sesAl = (ad) => sesler[ad]; // konuşma sürerken müzik kısılsın diye
 export function sesleriDurdur() {
   Object.values(sesler).forEach((ses) => ses.pause());
 }
