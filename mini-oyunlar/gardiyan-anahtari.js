@@ -2,6 +2,9 @@
 // Gardiyan çırpınınca anahtar geri kayar. Mahkûmun gücü biterse gardiyan kurtulur.
 // Kamerayı, gardiyanı (hedef) ve oyuncuyu oyun verir, bitince eski hâline de oyun getirir.
 
+import { kolTut } from './kol.js';
+import { anahtarYap } from './anahtar.js';
+
 // ---------- Zorluk ayarı ----------
 const CEKIS = 0.05;          // her basışta anahtarın geldiği yol (1 = tamamı). Büyürse kolaylaşır.
 const KAYMA = 0.05;          // gardiyan sakinken saniyede geri kayan yol
@@ -126,7 +129,10 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const ilk = hedef.position.clone(); // gardiyanın ayaklarının altı; demirlik onun +z yanında
   const nokta = (x, y, z) => V(ilk.x + x, ilk.y + y, ilk.z + z);
-  oyuncu.visible = false; // hücrenin içinden, kendi gözümüzden bakılır
+  // Oyuncu demirliğin önünde, gardiyana dönük durur; anahtara modelin kendi sol kolu uzanır.
+  oyuncu.position.copy(nokta(0.33, 0, 0.9));
+  oyuncu.rotation.set(0, Math.PI + 0.12, 0);
+  const uzan = kolTut(THREE, oyuncu, 'Sol');
 
   // Mahkûm mini oyuna verilmiyor: gardiyanın hemen arkasındaki nesne odur. Bulunamazsa onsuz sürer.
   const mahkum = hedef.parent?.children
@@ -152,20 +158,11 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
     kutu(ustu, [0.2, 0.05, 0.02], 0x4a1410, 0, 1.42, 0.32);
     kutu(ustu, [0.64, 0.1, 0.64], 0x3a2413, 0, 0.95);
   }
-  // Mahkûmun gardiyanın boynuna doladığı kol
-  const boyunKolu = new THREE.Group();
-  grup.add(boyunKolu);
-  kutu(boyunKolu, [0.74, 0.12, 0.1], 0xc99a6b, -0.03, 1.3, 0.35);
-  kutu(boyunKolu, [0.12, 0.13, 0.85], 0xb08d57, -0.37, 1.3, -0.03);
+  // Mahkûm kendi koluyla gardiyanın boynuna sarılır
+  const sar = mahkum && kolTut(THREE, mahkum, 'Sag');
+  const boyun = V(0, 0, 0);
 
-  // Anahtar: sıfır noktası halkası, dişleri -y yönünde
-  const altin = new THREE.MeshLambertMaterial({ color: 0xffd34d, emissive: 0x8a5a08 });
-  const anahtar = new THREE.Group();
-  const parca = (geo, x, y) => { const m = new THREE.Mesh(geo, altin); m.position.set(x, y, 0); anahtar.add(m); };
-  parca(new THREE.TorusGeometry(0.045, 0.014, 8, 20), 0, 0);
-  parca(new THREE.CylinderGeometry(0.013, 0.013, 0.2, 8), 0, -0.145);
-  parca(new THREE.BoxGeometry(0.06, 0.022, 0.018), 0.035, -0.19);
-  parca(new THREE.BoxGeometry(0.05, 0.022, 0.018), 0.03, -0.232);
+  const anahtar = anahtarYap(THREE);
   grup.add(anahtar);
 
   // Kemerden anahtara uzanan zincir
@@ -178,28 +175,13 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
     return h;
   });
 
-  // Bizim kolumuz: sıfır noktası avuç, kol +z yönünde geriye uzanır
-  const kol = new THREE.Group();
-  kutu(kol, [0.1, 0.1, 0.13], 0xd49b73, 0, 0, 0.03);
-  // Oyuncu modelinin bej keten gömleği: geriye doğru genişleyen kol ve kıvrılmış ağzı
-  const keten = new THREE.MeshLambertMaterial({ color: 0xc2ab86 });
-  const silindir = (r1, r2, boy, z) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, boy, 14), keten);
-    m.rotation.x = -Math.PI / 2; // üst ucu ele bakar
-    m.position.z = z;
-    kol.add(m);
-  };
-  silindir(0.062, 0.1, 1.1, 0.64);
-  silindir(0.074, 0.074, 0.05, 0.11);
-  for (const y of [-0.035, 0, 0.035]) kutu(kol, [0.035, 0.028, 0.09], 0xc48a62, -0.05, y, -0.05);
-  grup.add(kol);
-
-  const kameraYeri = nokta(-0.5, 1.72, 1.95), kameraHedefi = nokta(0.02, 1.12, 0.2);
+  const kameraYeri = nokta(-0.62, 1.52, 1.5), kameraHedefi = nokta(0.13, 1.1, 0.2);
   const yer = kamera.position.clone();
   const bakis = kamera.getWorldDirection(V(0, 0, 0)).multiplyScalar(3).add(yer);
   // El iki demirin arasından geçer: yan yeri (0.1) hep aynı kalır.
-  const elUzak = nokta(0.1, 0.94, 0.44), elYakin = nokta(0.1, 1.12, 1.02), elBizde = nokta(-0.12, 1.36, 1.3);
-  const dirsek = nokta(0.42, 0.72, 2.1);
+  const elUzak = nokta(0.1, 0.94, 0.44), elYakin = nokta(0.1, 1.12, 0.74), elBizde = nokta(-0.08, 1.34, 0.72);
+  const parmak = V(-0.1, -0.25, -1).normalize(), asagiDogru = V(0.3, -1, 0.2), disari = V(-1, 0.1, 0.3), bilek = V(0, 0, 0);
+  const AVUC = 0.1; // bilekten avuca (m)
   const el = elUzak.clone(), elHedefi = V(0, 0, 0), kemer = V(0, 0, 0), arac = V(0, 0, 0), asagi = V(0, -1, 0);
 
   let t = 0, asilma = 0, siddet = 0, sonucT = 0;
@@ -239,11 +221,9 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
       } else {
         // Çekince gardiyan demirliğe yapışır, çırpınınca sağa sola savrulur.
         gardiyaniKoy(salinim * 0.045, 0, 0.03 * asilma - 0.05 * siddet * Math.abs(Math.sin(t * 11)), 0, -salinim * 0.05);
-        mahkumuKoy(-0.25 + salinim * 0.03, 0.12 + 0.03 * Math.sin(t * 9) * siddet, 0.06, 0);
+        mahkumuKoy(-0.2 + salinim * 0.03, 0.24 + 0.03 * Math.sin(t * 9) * siddet, 0.06, 0);
       }
-      boyunKolu.visible = !sonuc;
-      boyunKolu.position.copy(ustu.position);
-      boyunKolu.rotation.copy(ustu.rotation);
+      if (!sonuc) sar?.(boyun.set(-0.13, 1.44, 0.13).applyEuler(hedef.rotation).add(hedef.position), arac.set(1, 0, 0.25), disari);
 
       // El ve anahtar
       if (sonuc === 'basarili') elHedefi.copy(elBizde);
@@ -253,15 +233,14 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
         elHedefi.y += salinim * 0.02;
       }
       el.lerp(elHedefi, 1 - Math.exp(-dt * (sonuc ? 7 : 20)));
-      kol.position.copy(el);
-      kol.lookAt(dirsek); // nesnelerde lookAt +z yönünü çevirir
+      uzan(bilek.copy(el).addScaledVector(parmak, -AVUC), parmak, asagiDogru);
       const birakti = sonuc === 'basarisiz'; // anahtar elden kaçar, gardiyanla gider
       kemer.set(0.1, 0.95, 0.33).applyEuler(hedef.rotation).add(hedef.position);
       if (birakti) {
         anahtar.position.lerp(arac.copy(kemer).add(V(0, -0.1, 0.02)), 1 - Math.exp(-dt * 16));
         anahtar.quaternion.identity();
       } else {
-        anahtar.position.copy(el).add(V(-0.05, -0.01, -0.09));
+        anahtar.position.copy(el).addScaledVector(parmak, 0.06);
         // Çekilirken dişleri bize bakar, alınınca elde dik ve görünür durur.
         if (sonuc) anahtar.rotation.set(0, 0, Math.min(1, sonucT * 3) * 2.6);
         else anahtar.quaternion.setFromUnitVectors(asagi, arac.set(-0.75, -0.55, 0.35).normalize());

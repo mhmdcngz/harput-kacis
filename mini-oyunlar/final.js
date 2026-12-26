@@ -3,6 +3,8 @@
 // ve kapanması oyunun kendi sahnesidir (oyun/veda.js).
 // Kamerayı, kapıyı (hedef) ve oyuncuyu oyun verir, bitince eski hâline de oyun getirir.
 import { zeminY } from '../oyun/dunya.js';
+import { kolTut } from './kol.js';
+import { anahtarYap } from './anahtar.js';
 
 // ---------- Zorluk ayarı ----------
 const CEVIRME = 3.4;        // kilidi açmak için E'nin basılı tutulacağı süre (sn). Büyürse zorlaşır.
@@ -25,7 +27,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     const yer = (dogu, guney, y = 0) => v(orta.x + dogu, taban + y, orta.z + guney);
     const kapaliAci = hedef.rotation.y;
 
-    oyuncu.position.copy(yer(-0.65, 0.3)); // kilidin güneyinde, anahtarı kapatmasın
+    oyuncu.position.copy(yer(-0.78, 0.12)); // kilidin güneyinde, anahtarı kapatmasın
     oyuncu.rotation.set(0, Math.PI / 2, 0);
     const kardes = kardesiBul();
     const kardesYolu = [yer(-1.5, -1.2)];
@@ -44,8 +46,16 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     const uzaklik = () => gardiyanlar[0].n.position.distanceTo(gardiyanSonu);
     const ilkUzaklik = uzaklik();
 
-    const anahtar = anahtarYap();
-    anahtar.position.copy(yer(-0.08, -0.45, 1.1)); // kilit deliği
+    // Gövdesi kapıya (+x) bakar, kendi ekseninde döner
+    const anahtar = new THREE.Group();
+    const govde = anahtarYap(THREE);
+    govde.rotation.z = Math.PI / 2;
+    govde.scale.setScalar(1.4);
+    anahtar.add(govde);
+    anahtar.position.copy(yer(-0.42, -0.4, 1.1)); // ucu kilit deliğinde
+    const uzan = kolTut(THREE, oyuncu, 'Sol');
+    const bilek = anahtar.position.clone().add(v(-0.13, 0, 0.03));
+    const parmak = v(1, 0, -0.1).normalize(), asagiDogru = v(-0.2, -1, -0.3);
     grup.add(anahtar);
 
     const isik = new THREE.PointLight(0xffb066, 12, 12); // sarnıç çok loş
@@ -61,24 +71,6 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     function yazi(metin, renk = '') {
       al('yazi').textContent = metin;
       al('yazi').style.color = renk;
-    }
-
-    // Eski usul tunç anahtar: ucu kapıda (+x), halkası dışarıda. Kendi ekseninde döner.
-    function anahtarYap() {
-      const k = new THREE.Group();
-      const tunc = new THREE.MeshLambertMaterial({ color: 0xe0ac45, emissive: 0x4a3008 });
-      const parca = (geo, x, y = 0) => {
-        const m = new THREE.Mesh(geo, tunc);
-        m.position.set(x, y, 0);
-        k.add(m);
-        return m;
-      };
-      parca(new THREE.TorusGeometry(0.075, 0.02, 10, 24), -0.42);
-      parca(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 12), -0.17).rotation.z = Math.PI / 2;
-      for (const x of [-0.33, -0.29]) parca(new THREE.CylinderGeometry(0.032, 0.032, 0.018, 14), x).rotation.z = Math.PI / 2;
-      for (const [x, boy] of [[-0.13, 0.1], [-0.085, 0.07], [-0.04, 0.1]]) parca(new THREE.BoxGeometry(0.028, boy, 0.024), x, -boy / 2);
-      k.scale.setScalar(1.2);
-      return k;
     }
 
     // Oyun kız kardeşi mini oyuna vermiyor: oyuncunun yakınındaki tek başka karakter odur.
@@ -158,6 +150,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
       }
 
       anahtar.rotation.x = donme * Math.PI;
+      if (asama !== 'yakalandi') uzan(bilek, parmak, asagiDogru);
       const zorlama = asama === 'cevir' && basili ? 0.012 : 0;
       hedef.rotation.y = kapaliAci + Math.sin(t * 45) * zorlama; // kapı zangırdar
 
