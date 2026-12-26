@@ -17,6 +17,7 @@ import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
 import cilingir from '../mini-oyunlar/cilingir.js';
 import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
 import final from '../mini-oyunlar/final.js';
+import { kardesTakibi } from '../mini-oyunlar/kiz-kardes.js';
 
 const YURUME_HIZI = 4;
 const GORUS_ACISI = 65;
@@ -149,7 +150,7 @@ let nobetciBekleme = null; // koridora ilk adımdan sonra nöbetçinin gelişine
 let anahtarDenendi = false;
 let odaKirildi = false;
 let surYarisi = false; // ilk sur nöbetçisi geçildi: kaybedince aradaki cepten devam
-let iz = []; // kız kardeşin izlediği ayak izleri
+const takip = kardesTakibi({ kardes, oyuncu, konus: arayuz.konus });
 let mini = null; // süren mini oyun: { iptal, kareler, grup, geriAl, hata }
 let kameraDonusu = null; // mini oyundan sonra kendi kameramıza yumuşak dönüş
 let sonSahne = null;
@@ -180,10 +181,9 @@ function dunyayiDurumaGoreKur() {
   nobetciBekleme = null;
   anahtarDenendi = gecildi('zindan-kapisi');
   finalGardiyanlari.forEach((n) => { n.visible = false; });
-  iz = [];
   if (durum.kardesYaninda) kardes.position.set(g.x - Math.sin(g.yon) * 0.8, 0, g.z - Math.cos(g.yon) * 0.8);
   else kardes.position.set(36, 0, -33.5);
-  kardes.position.y = zeminY(kardes.position.x, kardes.position.z);
+  takip.sifirla();
   kardes.visible = true;
   sonSahne = null;
   kamera.fov = GORUS_ACISI;
@@ -444,7 +444,7 @@ const etkilesimler = [
       if (!durum.anahtar3) return arayuz.ileti('Bu anahtar uymuyor. Kapının yanındaki masaya bak.');
       gorevKaydet('zindan-kapisi');
       const sonuc = await miniOyun(cilingir, kapilar.zindan.grup);
-      if (sonuc === 'basarisiz') return kaybet('Maymuncuk kırıldı.');
+      if (sonuc === 'basarisiz') return kaybet('Kilit açılmadı.');
       if (sonuc !== 'basarili') return;
       kapilar.zindan.ayarla(true);
       sesCal('kapi');
@@ -472,7 +472,7 @@ const etkilesimler = [
     metin: () => (!durum.kardesYaninda && kapilar.oda.acikMi() ? 'Kız kardeşini kurtar' : null),
     yap() {
       durum.kardesYaninda = true;
-      iz = [];
+      takip.sifirla();
       gorevKaydet('oda');
       isigiAyarla();
       arayuz.konus(KONUSMA.efsane, (i) => { if (i === 1) parilti.ayarla(true, true); });
@@ -505,7 +505,7 @@ function sonSahneyiBaslat() {
   kameraDonusu = null;
   arayuz.ustuGoster(false);
   sesCal('kapi');
-  arayuz.ileti('2. anahtar uydu! Ama gardiyanlar geliyor.', 2.3);
+  arayuz.ileti('Kapı açıldı! Gardiyanlar yetişmek üzere.', 2.3);
   sonSahne = {
     t: 0,
     veda: new Veda({
@@ -588,15 +588,6 @@ function yuru(dt) {
   oyuncu.rotation.y += fark * Math.min(1, 14 * dt);
 }
 
-function kardesiYurut(dt) {
-  if (!durum.kardesYaninda) return;
-  const son = iz.at(-1) ?? kardes.position;
-  if (oyuncu.position.distanceTo(son) > 0.3) iz.push(oyuncu.position.clone());
-  if (oyuncu.position.distanceTo(kardes.position) < 1.3) { if (iz.length > 5) iz = iz.slice(-5); return; }
-  while (iz.length && kardes.position.distanceTo(iz[0]) < 0.2) iz.shift();
-  if (iz.length) yuruterekGotur(kardes, iz[0].x, iz[0].z, YURUME_HIZI * 1.1, dt);
-}
-
 function bolgeleriDenetle() {
   const { x, z } = oyuncu.position;
   if (durum.sonGorev === 'koridor' && !sonNobetci.bitti && !sonNobetci.etkin && nobetciBekleme === null && z < 0.2) {
@@ -663,7 +654,7 @@ function adim(dt) {
   }
   if (kip !== 'oyna') return;
   yuru(dt);
-  kardesiYurut(dt);
+  if (durum.kardesYaninda) takip.ilerle(dt);
   bolgeleriDenetle();
   if (kip !== 'oyna') return;
   if (gedik.ilerle(dt)) {
@@ -754,7 +745,7 @@ cizici.setAnimationLoop((simdi) => {
     arayuz.ipucu(e ? `E · ${e.metin()}` : null);
   }
   if (kip !== 'ekran') arayuz.ustuYaz(durum, gorevMetni());
-  if (kip !== 'secim') isikYolu.guncelle(dt, oyuncu.position);
+  if (kip !== 'secim') isikYolu.guncelle(dt, oyuncu.position, !!mini);
   parilti.guncelle(dt);
   delik.acik.value = (kip === 'oyna' || kip === 'karanlik' || kip === 'secim' || (kip === 'son' && !sonSahne.veda)) && !kameraDonusu ? 1 : 0;
   havayiAyarla(dt);
@@ -776,4 +767,4 @@ arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
 ], 'Başla', yeniOyun);
 
 // Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
-if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => kameraYonu, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik };
+if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => kameraYonu, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik, engeller };
