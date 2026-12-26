@@ -144,7 +144,8 @@ Her mini oyun `mini-oyunlar/` içinde bir dosyadır ve tek bir işlev dışa ver
 | `gardiyan-anahtari.js` | Hücrede, 1. anahtar alınırken |
 | `cilingir.js` | Zindan kapısında (3 hak mini oyunun içinde sayılır) |
 | `sifre.js` | Gardiyan odasının kapısında |
-| `final.js` | Gizli geçitte, son sahneden önce. Yalnız kurtarma yolunda açılır; kaçış yolunda mini oyun yoktur |
+| `final.js` | Gizli geçitte, son sahneden önce. Yalnız kurtarma yolunda açılır |
+| `harc-kilidi.js` | Kaçış yolunun sonunda, gediğin yanındaki odada (şifre 4-2-1). `oyun/sut-odasi.js` içinde `IKINCI_SIFRE = false` yapınca oda kalkar, eskisi gibi gedikten çıkılır |
 
 Mini oyunlar düz ekran değildir, **oyunun 3D sahnesinde geçer**. Kamerayı kapıya yaklaştırırsın, parçaları sahneye koyarsın; yazı ve gösterge üstte ince durur. Çalışan örnek (denemek için `cilingir.js` içine yapıştır):
 
