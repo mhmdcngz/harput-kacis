@@ -748,7 +748,7 @@ cizici.setAnimationLoop((simdi) => {
     arayuz.ipucu(e ? `E · ${e.metin()}` : document.pointerLockElement ? null : 'Fareyle bakmak için ekrana tıkla');
   }
   if (kip !== 'ekran') arayuz.ustuYaz(durum, gorevMetni());
-  if (kip !== 'secim') isikYolu.guncelle(dt, oyuncu.position, !!mini);
+  isikYolu.guncelle(dt, oyuncu.position, !!mini);
   anahtarIsigi(simdi / 1000);
   parilti.guncelle(dt);
   avlu.guncelle(dt, oyuncu.position.x);
