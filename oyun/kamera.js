@@ -20,6 +20,7 @@ export class TakipKamerasi {
     this.egim = ILK_EGIM;
     this.uzaklik = UZAKLIK;
     this.y = 0;
+    this.alcal = 0; // oyuncu eğilince kamera da iner (m)
   }
 
   sifirla(yon) {
@@ -46,7 +47,7 @@ export class TakipKamerasi {
 
     const s = Math.sin(this.yon), c = Math.cos(this.yon), ce = Math.cos(this.egim);
     ileri.set(s * ce, -Math.sin(this.egim), c * ce);
-    eksen.set(p.x, this.y + GOZ, p.z);
+    eksen.set(p.x, this.y + GOZ - this.alcal, p.z);
     // Sağ omuz; dar yerde ve kapı önünde ortaya çekilir ki kapıya nişan almak kolay olsun
     const pay = OMUZ * THREE.MathUtils.clamp((gecitUzakligi(p) - 0.7) / 1.6, 0.1, 1) + PAY;
     a.set(p.x - c * pay, eksen.y, p.z + s * pay);

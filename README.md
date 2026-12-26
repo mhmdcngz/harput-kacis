@@ -9,6 +9,8 @@ LocalHost takımının game jam oyunu. Tarayıcıda oynanan, 3 bölümlük 3D ka
 
 Oyun baştan sona oynanıyor: 3 bölüm, 3 anahtar, nöbetçiler, 10 dakikalık süre, ışığın sonunda "Kaç / Kurtar" seçimi, iki son. Kale, şehir ve minare gerçek Harput'a bakılarak yapıldı. Dört mini oyun ve kız kardeşin takibi oyuna bağlı.
 
+Tuşlar: WASD koş, Shift yavaş yürü, C eğil (nöbetçi daha yakından görür), Boşluk zıpla, fare ya da ok tuşları bak, E etkileşim ve açılmış kapıyı açıp kapatma.
+
 ## Başlamadan önce (bir kez)
 
 1. GitHub'dan gelen depo davetini kabul et. Depo gizli, kabul etmeden indiremezsin.

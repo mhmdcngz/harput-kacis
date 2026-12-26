@@ -8,6 +8,7 @@ kok.innerHTML = `
     <div id="sure"></div>
     <div id="cantada"></div>
   </div>
+  <div id="acil"></div>
   <div id="ileti"></div>
   <div id="ipucu"></div>
   <div id="bolum"></div>
@@ -46,6 +47,8 @@ export function ileti(metin, saniye = 5) {
     konusuluyor = false;
     bekleyenIleti = null;
     yaz(al('ileti'), '');
+    clearTimeout(acilSayaci);
+    yaz(al('acil'), '');
     return;
   }
   if (konusuluyor) { bekleyenIleti = [metin, saniye]; return; }
@@ -92,6 +95,15 @@ function sozuBitir(uzadi, bitince) {
   else { sonrakiSoz(); bitince?.(); }
 }
 
+// Beklemeyen uyarı: konuşma sürüyorsa sözü kesmeden üstünde görünür.
+let acilSayaci;
+export function acilIleti(metin, saniye = 5) {
+  if (!konusuluyor) return ileti(metin, saniye);
+  clearTimeout(acilSayaci);
+  yaz(al('acil'), metin);
+  acilSayaci = setTimeout(() => yaz(al('acil'), ''), saniye * 1000);
+}
+
 let bolumSayaci;
 export function bolumYaz(metin) {
   clearTimeout(bolumSayaci);
@@ -116,6 +128,11 @@ export function ekranAc(ad, baslik, paragraflar, dugme, tiklaninca, ust = '') {
   ekran.classList.add('acik');
   const tus = ekran.querySelector('button');
   tus.focus();
+  // Oyunda zıplarken basılan Boşluk açılan ekranı hemen geçmesin
+  const acilis = performance.now();
+  tus.addEventListener('keydown', (olay) => {
+    if (olay.code === 'Space' && (olay.repeat || performance.now() - acilis < 800)) olay.preventDefault();
+  });
   tus.addEventListener('click', () => { ekran.classList.remove('acik'); ekran.innerHTML = ''; tiklaninca(); }, { once: true });
 }
 
@@ -130,6 +147,7 @@ export function secimAc(baslik, secenekler, secilince) {
   const tuslar = new AbortController();
   dugmeler[0].focus();
   addEventListener('keydown', (olay) => {
+    if (olay.code === 'Space') return olay.preventDefault(); // zıplama tuşu yanlışlıkla seçim yapmasın
     const yon = { ArrowLeft: -1, ArrowUp: -1, KeyA: -1, ArrowRight: 1, ArrowDown: 1, KeyD: 1 }[olay.code];
     if (!yon || olay.repeat) return;
     olay.preventDefault();
