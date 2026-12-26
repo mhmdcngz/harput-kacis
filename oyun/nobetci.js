@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import { nesne } from './varliklar.js';
+import { isin } from './dunya.js';
+
+const ISIN_SAYISI = 28;
+const GOZ = 1.3;
+
+// Sabit yolda yürür. Görüş konisi yerde görünür ve duvarlarda kesilir.
+export class Nobetci {
+  constructor(sahne, { yol, hiz, dongu, menzil = 7, yariAci = Math.PI / 6 }) {
+    Object.assign(this, { yol, hiz, dongu, menzil, yariAci });
+    this.govde = nesne('nobetci', [0.6, 1.8, 0.6], 0xc0392b);
+    this.koni = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({ color: 0xff4422, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    this.noktalar = new Float32Array((ISIN_SAYISI + 2) * 3);
+    this.koni.geometry.setAttribute('position', new THREE.BufferAttribute(this.noktalar, 3));
+    const sira = [];
+    for (let i = 1; i <= ISIN_SAYISI; i++) sira.push(0, i, i + 1);
+    this.koni.geometry.setIndex(sira);
+    this.koni.frustumCulled = false;
+    sahne.add(this.govde, this.koni);
+    this.sifirla();
+  }
+
+  sifirla(etkin = true) {
+    this.hedef = 1;
+    this.konum = new THREE.Vector3(this.yol[0][0], 0, this.yol[0][1]);
+    this.aci = Math.atan2(this.yol[1][0] - this.yol[0][0], this.yol[1][1] - this.yol[0][1]);
+    this.gorme = 0;
+    this.bitti = false;
+    this.etkinlestir(etkin);
+  }
+
+  etkinlestir(etkin) {
+    this.etkin = etkin;
+    this.govde.visible = this.koni.visible = etkin;
+    if (etkin) this.ciz();
+  }
+
+  ilerle(dt) {
+    if (!this.etkin || this.bitti) return;
+    const [hx, hz] = this.yol[this.hedef];
+    const dx = hx - this.konum.x, dz = hz - this.konum.z;
+    const uzaklik = Math.hypot(dx, dz);
+    const adim = this.hiz * dt;
+    if (uzaklik <= adim) {
+      this.konum.set(hx, 0, hz);
+      if (this.hedef + 1 < this.yol.length) this.hedef++;
+      else if (this.dongu) this.hedef = 0;
+      else this.bitti = true;
+    } else {
+      this.konum.x += (dx / uzaklik) * adim;
+      this.konum.z += (dz / uzaklik) * adim;
+      const fark = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.aci), Math.cos(Math.atan2(dx, dz) - this.aci));
+      this.aci += Math.sign(fark) * Math.min(Math.abs(fark), 4 * dt);
+    }
+    this.ciz();
+  }
+
+  ciz() {
+    this.govde.position.copy(this.konum);
+    this.govde.rotation.y = this.aci;
+    const goz = { x: this.konum.x, y: GOZ, z: this.konum.z };
+    this.noktalar.set([goz.x, 0.03, goz.z], 0);
+    for (let i = 0; i <= ISIN_SAYISI; i++) {
+      const a = this.aci - this.yariAci + (2 * this.yariAci * i) / ISIN_SAYISI;
+      const uc = { x: goz.x + Math.sin(a) * this.menzil, y: GOZ, z: goz.z + Math.cos(a) * this.menzil };
+      const t = isin(goz, uc);
+      this.noktalar.set([goz.x + (uc.x - goz.x) * t, 0.03, goz.z + (uc.z - goz.z) * t], (i + 1) * 3);
+    }
+    this.koni.geometry.attributes.position.needsUpdate = true;
+  }
+
+  // Oyuncu kısacık (0,15 sn) koninin içinde kalırsa ya da nöbetçiye değerse yakalanır.
+  yakaladiMi(oyuncu, dt) {
+    if (!this.etkin || this.bitti) return false;
+    const dx = oyuncu.x - this.konum.x, dz = oyuncu.z - this.konum.z;
+    const uzaklik = Math.hypot(dx, dz);
+    const goz = { x: this.konum.x, y: GOZ, z: this.konum.z };
+    const acikGorus = isin(goz, { x: oyuncu.x, y: GOZ, z: oyuncu.z }) === 1;
+    if (uzaklik < 0.8 && acikGorus) return true;
+    const fark = Math.atan2(dx, dz) - this.aci;
+    const konide = Math.abs(Math.atan2(Math.sin(fark), Math.cos(fark))) < this.yariAci;
+    this.gorme = acikGorus && konide && uzaklik < this.menzil ? this.gorme + dt : 0;
+    return this.gorme > 0.15;
+  }
+}

@@ -35,7 +35,8 @@ Göndermeden önce: commit, `git pull --rebase`, `git push`. `--force` kullanma.
 Dosyayı doğru adla klasöre koy, başka bir şey gerekmez. Örnek: `modeller/nobetci.glb` konunca nöbetçi kutusunun yerine model gelir. Dosya yoksa kutu kalır.
 
 - 1 birim = 1 metre. Karakter 1,8 m, kapı 1,2 × 2,2 m, koridor 3 m.
-- Sıfır noktası ayakların altında ve ortada olsun, yüzü +Z yönüne baksın.
+- Oyun modeli kutunun boyuna göre kendisi ölçekler ve yere oturtur. Yüzü +Z yönüne baksın.
+- Modelin içinde adında `idle` ve `walk` geçen animasyonlar varsa dururken ve yürürken oynar.
 - Tek parça `.glb` olsun (doku içinde). `.gltf` + `.bin` çalışmaz.
 - Dosya adı küçük harf ve Türkçe karaktersiz.
 
@@ -58,6 +59,10 @@ Ad listesi:
 | `kandil.glb` | Sönük kandil |
 | `mancinik.glb` | Mancınık |
 | `egri-minare.glb` | Eğri minare (yalnız manzarada) |
+
+Ekranların arka planı (`gorseller/`, png, jpg ya da webp): `baslangic`, `son-feda`, `son-kacis`, `kaybetme`.
+
+Oyunun kendiliğinden çaldığı sesler (`sesler/`, mp3, ogg ya da wav): `muzik` (döngü), `mancinik`, `kapi`, `anahtar`, `ayak-sesi`, `yakalandi`. Dosya yoksa ses çıkmaz.
 
 Kodda ses ya da görsel kullanmak için:
 
@@ -94,3 +99,6 @@ export default function baslat({ kap, durum, iptal }) {
 - `iptal`: mini oyun bitince ya da süre dolunca tetiklenir. Dinleyicilere `{ signal: iptal }` ver; `requestAnimationFrame` döngüsünde `if (iptal.aborted) return;` yaz.
 - Yalnız `'basarili'` ya da `'basarisiz'` döndür. Kapıyı açmayı, anahtarı vermeyi ve başa dönüşü oyun yapar.
 - Mini oyun açıkken karakter durur ama geri sayım sürer.
+- Mini oyun hata verirse oyun kilitlenmesin diye geçilmiş sayılır ve hata konsola yazılır. O yüzden denerken konsola bak.
+
+Süreyi kısaltarak denemek için (yalnız `npm run dev`): http://localhost:5173/?sure=20

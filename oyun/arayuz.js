@@ -1,0 +1,63 @@
+import { gorselYolu } from './varliklar.js';
+
+const kok = document.getElementById('arayuz');
+kok.innerHTML = `
+  <div id="ust" hidden>
+    <div id="gorev"></div>
+    <div id="sure"></div>
+    <div id="cantada"></div>
+  </div>
+  <div id="ileti"></div>
+  <div id="ipucu"></div>
+  <div id="bolum"></div>
+  <div id="mini" hidden></div>
+  <div id="karartma"><p></p></div>
+  <div id="ekran"></div>`;
+const al = (id) => document.getElementById(id);
+const yaz = (oge, metin) => { if (oge.textContent !== metin) oge.textContent = metin; };
+
+export const miniKap = al('mini');
+export const ustuGoster = (acik) => { al('ust').hidden = !acik; };
+export const ipucu = (metin) => { yaz(al('ipucu'), metin ?? ''); };
+
+export function ustuYaz(durum, gorev) {
+  yaz(al('gorev'), gorev);
+  const s = Math.ceil(durum.kalanSure);
+  yaz(al('sure'), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+  al('sure').classList.toggle('az', s <= 60);
+  const c = [durum.anahtar1 && '1. anahtar', durum.anahtar2 && '2. anahtar', durum.anahtar3 && 'Çilingir seti'].filter(Boolean);
+  yaz(al('cantada'), c.join(' · '));
+}
+
+let iletiSayaci;
+export function ileti(metin, saniye = 5) {
+  clearTimeout(iletiSayaci);
+  yaz(al('ileti'), metin);
+  iletiSayaci = setTimeout(() => yaz(al('ileti'), ''), saniye * 1000);
+}
+
+let bolumSayaci;
+export function bolumYaz(metin) {
+  clearTimeout(bolumSayaci);
+  yaz(al('bolum'), metin);
+  al('bolum').classList.add('acik');
+  bolumSayaci = setTimeout(() => al('bolum').classList.remove('acik'), 2500);
+}
+
+export function karart(metin) {
+  al('karartma').classList.toggle('acik', metin !== null);
+  if (metin !== null) yaz(al('karartma').firstElementChild, metin);
+}
+
+// Tam ekran sayfa: başlangıç, iki son, kaybetme. gorseller/<ad>.png varsa arkada görünür.
+export function ekranAc(ad, baslik, paragraflar, dugme, tiklaninca) {
+  const ekran = al('ekran');
+  const resim = gorselYolu(ad);
+  ekran.style.backgroundImage = resim ? `linear-gradient(#0009, #000c), url("${resim}")` : '';
+  ekran.innerHTML = `<div><h1>${baslik}</h1>${paragraflar.map((p) => `<p>${p}</p>`).join('')}<button>${dugme}</button></div>`;
+  ekran.dataset.ad = ad;
+  ekran.classList.add('acik');
+  const tus = ekran.querySelector('button');
+  tus.focus();
+  tus.addEventListener('click', () => { ekran.classList.remove('acik'); ekran.innerHTML = ''; tiklaninca(); }, { once: true });
+}
