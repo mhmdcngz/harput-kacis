@@ -6,13 +6,13 @@ import { durum, ipucuMetni } from '../oyun/durum.js';
 // Kutu oyunda var mı? false: set eskisi gibi masanın üstünde, kandilin arkasında durur.
 export const KILITLI_KUTU = true;
 
-const SIFRE = [7, 3, 8];
-// Denemeler ve sonuçları. Dördüne birden uyan tek sayı 7-3-8'dir; birini değiştiren hepsini yeniden denesin.
+const SIFRE = [2, 4, 6];
+// Denemeler ve sonuçları. Dördüne birden uyan tek sayı 2-4-6'dır; birini değiştiren hepsini yeniden denesin.
 const DENEMELER = [
-  ['5 3 9', 'bir rakam doğru, yeri de doğru'],
-  ['5 9 8', 'bir rakam doğru, yeri de doğru'],
-  ['8 7 5', 'iki rakam doğru, yerleri yanlış'],
-  ['9 1 7', 'bir rakam doğru, yeri yanlış'],
+  ['1 3 5', 'hiçbiri doğru değil'],
+  ['2 1 3', 'bir rakam doğru, yeri de doğru'],
+  ['5 4 1', 'bir rakam doğru, yeri de doğru'],
+  ['6 3 5', 'bir rakam doğru, yeri yanlış'],
 ];
 const IPUCU = 60;            // kutunun başında geçen süre (sn): düşündüren ipucu
 const HANELER = [120, 180];  // ilk ve ikinci hanenin kendiliğinden açıldığı süreler (sn)
@@ -87,7 +87,7 @@ export default function baslat({ kap, iptal, THREE, kamera, hedef, oyuncu, herKa
       if (t - yanlisAni < 3) return;
       if (durum.zor) return yazi('');
       yazi(kayit.acilan ? `İpucu: şifre ${SIFRE.slice(0, kayit.acilan).join('-')} ile başlıyor.`
-        : kayit.sure >= IPUCU ? 'İpucu: 5 başta olsaydı son satır tutar mıydı?'
+        : kayit.sure >= IPUCU ? 'İpucu: Önce ilk satırdaki rakamları ele.'
           : 'Bir mahkûm şifreyi denemiş, sonuçları duvara kazımış.', kayit.sure >= IPUCU ? '#ffd98a' : '');
     }
     const vazgec = () => { if (acildi === null && !bitti) { bitti = true; bitir('vazgec'); } };
