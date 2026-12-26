@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as iskeletliKopya } from 'three/addons/utils/SkeletonUtils.js';
 
 // modeller/, sesler/ ve gorseller/ içindeki her dosya derlemeye kendiliğinden girer.
 const dosyalar = import.meta.glob(
@@ -35,6 +36,7 @@ export function sesleriDurdur() {
 
 const yukleyici = new GLTFLoader();
 const canlandiricilar = new Set();
+const yuklenenler = {}; // aynı model bir kez okunur, geometri ve doku paylaşılır
 
 // Kutu koyar; modeller/<ad>.glb varsa yüklenince kutunun yerine geçer.
 // Model kutunun boyuna göre ölçeklenir, tabanı yere oturtulur.
@@ -49,8 +51,8 @@ export function nesne(ad, [en, boy, derinlik], renk) {
 
   const yol = varlikYolu(`modeller/${ad}.glb`);
   if (yol) {
-    yukleyici.loadAsync(yol).then((gltf) => {
-      const model = gltf.scene;
+    (yuklenenler[ad] ??= yukleyici.loadAsync(yol)).then((gltf) => {
+      const model = iskeletliKopya(gltf.scene);
       const sinir = new THREE.Box3().setFromObject(model);
       const olcu = sinir.getSize(new THREE.Vector3());
       const orta = sinir.getCenter(new THREE.Vector3());

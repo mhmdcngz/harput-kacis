@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { dunyaUV } from './doku.js';
 
 const PAY = 0.08;
-const ALT = -1.7, UST = 2.6;
+const UST = 2.6;
 // [eksen, duvar yüzü, baş, son, yüzün baktığı yön, üst sınır?] yol sırasıyla
 const YUZLER = [
   ['z', 33.15, -34.8, -30.2, 1], ['z', 38.85, -34.8, -30.2, -1],
@@ -43,6 +43,7 @@ export class Parilti {
     const map = harcDokusu();
     this.grup = new THREE.Group();
     this.parcalar = YUZLER.map(([eksen, yuz, bas, son, yon, ust = UST]) => {
+      const ALT = (bas + (eksen === 'z' ? yuz : 0)) > 100 ? -1.6 : 0; // sarnıcın zemini aşağıda
       const geo = new THREE.PlaneGeometry(son - bas, ust - ALT);
       if (eksen === 'x') geo.rotateY(yon > 0 ? 0 : Math.PI).translate((bas + son) / 2, (ust + ALT) / 2, yuz + yon * PAY);
       else geo.rotateY(yon * Math.PI / 2).translate(yuz + yon * PAY, (ust + ALT) / 2, (bas + son) / 2);

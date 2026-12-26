@@ -32,7 +32,7 @@ const kamera = new THREE.PerspectiveCamera(GORUS_ACISI, 1, 0.1, 600);
 const gokIsigi = new THREE.HemisphereLight(0xdfe6ff, 0x554433, 1.8);
 sahne.add(gokIsigi);
 const gunes = new THREE.DirectionalLight(0xffd9a0, 1.6);
-gunes.position.set(-20, 40, 25);
+gunes.position.set(18, 34, 28); // şafağın geldiği yön
 sahne.add(gunes);
 
 // Her bölgenin havası: zindan dar ve loş, dışarısı açık, sarnıç serin ve karanlık.
