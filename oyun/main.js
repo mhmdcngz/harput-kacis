@@ -11,6 +11,7 @@ import { kaleKur } from './kale.js';
 import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
 import { KONUSMA, SON } from './metinler.js';
+import { Veda } from './veda.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
 import cilingir from '../mini-oyunlar/cilingir.js';
 import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
@@ -181,6 +182,8 @@ function dunyayiDurumaGoreKur() {
   kardes.position.y = zeminY(kardes.position.x, kardes.position.z);
   kardes.visible = true;
   sonSahne = null;
+  kamera.fov = GORUS_ACISI;
+  kamera.updateProjectionMatrix();
   kameraDonusu = null;
   tuslar.clear();
   kamerayiYerlestir();
@@ -495,28 +498,23 @@ function yakinEtkilesim() {
 // ---------- Son sahne ----------
 function sonSahneyiBaslat() {
   kip = 'son';
-  sonSahne = { t: 0, kurtardi: true, konustu: false, kapandi: false };
-  kapilar.gecit.ayarla(true);
+  kameraDonusu = null;
+  arayuz.ustuGoster(false);
   sesCal('kapi');
-  arayuz.ileti('2. anahtar uydu! Ama gardiyanlar geliyor.', 2.4);
-  finalGardiyanlari.forEach((n, i) => { n.visible = true; n.position.set(103 - i, 0, -8.8 + i * 0.8); });
+  arayuz.ileti('2. anahtar uydu! Ama gardiyanlar geliyor.', 2.3);
+  sonSahne = {
+    t: 0,
+    veda: new Veda({
+      oyuncu, kardes, kamera, gardiyanlar: finalGardiyanlari, kapi: kapilar.gecit.grup, isik: isikYolu.isik,
+      gotur: yuruterekGotur, konus: arayuz.konus, karart: arayuz.karart, kapiSesi: () => sesCal('kapi'),
+    }),
+  };
 }
 
 function sonSahneyiIlerlet(dt) {
-  const s = sonSahne;
-  s.t += dt;
-  if (!s.kurtardi) return gediktenKac(dt);
-  if (s.t < 2.4) yuruterekGotur(kardes, 119.2, -11, 3.5, dt);
-  if (s.t >= 2.4 && !s.konustu) { s.konustu = true; kardes.rotation.y = -DOGU; arayuz.konus(KONUSMA.veda); }
-  if (s.t >= 5.4 && !s.kapandi) { s.kapandi = true; kapilar.gecit.ayarla(false); sesCal('kapi'); }
-  if (s.t > 4) finalGardiyanlari.forEach((n, i) => {
-    const ilkDurak = n.position.x < 114.4;
-    if (ilkDurak) yuruterekGotur(n, 114.6, -7.4 + i * 0.8, 5.5, dt);
-    else yuruterekGotur(n, 114.8 + i * 0.9, -10.6 + i * 1.6, 4.5, dt);
-  });
-  if (s.kapandi) oyuncu.rotation.y = -DOGU;
-  if (s.t < 8.6) return;
-  bitisEkrani('son-feda', SON.feda.baslik, [...SON.feda.yazilar, kalanYazisi()]);
+  sonSahne.t += dt;
+  if (!sonSahne.veda) return gediktenKac(dt);
+  if (sonSahne.veda.ilerle(dt)) bitisEkrani('son-feda', SON.feda.baslik, [...SON.feda.yazilar, kalanYazisi()]);
 }
 
 function kalanYazisi() {
@@ -609,7 +607,7 @@ function bolgeleriDenetle() {
       gedik.baslat();
       arayuz.ileti('Dikkat! Mancınık taşı geliyor!', 3);
     }
-    if (gedik.acik && z > -7.4 && x > 98 && x < 102.5) { kip = 'son'; sonSahne = { t: 0, kurtardi: false }; tuslar.clear(); arayuz.ileti(''); return; }
+    if (gedik.acik && z > -7.4 && x > 98 && x < 102.5) { kip = 'son'; sonSahne = { t: 0 }; tuslar.clear(); arayuz.ileti(''); return; }
     if (x > 74.6 && x < 76) surYarisi = true;
     else if (x < 50) surYarisi = false; // avluya döndü
     if (x > 102.6 && durum.sonGorev !== 'sarnic') {
@@ -748,7 +746,8 @@ cizici.setAnimationLoop((simdi) => {
   havayiAyarla(dt);
   // Mini oyun sürerken kamera onundur
   if (mini) miniKare(Math.min(dt, 0.1));
-  else kamerayiYerlestir(dt);
+  else if (kip === 'son' && sonSahne.veda) sonSahne.veda.kameraKur();
+  else if (kip !== 'ekran' || !sonSahne?.veda) kamerayiYerlestir(dt);
   cizici.render(sahne, kamera);
 });
 
