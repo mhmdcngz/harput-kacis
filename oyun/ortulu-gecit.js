@@ -12,10 +12,6 @@ const MESALELER = [{ x: GECIT.x - GECIT.yari, z: -26.7, yon: 1 }, { x: GECIT.x +
 
 export const gecitte = ({ x, z }) => SIFRELI_KAPI && Math.abs(x - GECIT.x) < GECIT.yari + DUVAR && z < GECIT.z1 + 0.05 && z > -30;
 
-// Kameranın çıkabileceği yükseklik; ağızdan uzaklaştıkça yumuşakça yükselir ki görüntü zıplamasın
-export const gecitTavani = ({ x, z }) => (SIFRELI_KAPI && z > -30
-  ? GECIT.tavan + 1.2 * Math.max(0, z - GECIT.z1 - 0.2, Math.abs(x - GECIT.x) - GECIT.yari - DUVAR - 0.1) : Infinity);
-
 export function ortuluGecitKur(sahne, engel) {
   if (!SIFRELI_KAPI) return;
   const { x, z0, z1, yari } = GECIT, dis = yari + DUVAR;
