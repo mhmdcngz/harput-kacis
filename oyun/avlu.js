@@ -236,7 +236,7 @@ export function avluKur(sahne, engel, { tas, toprak, esya: e }) {
   for (let i = 0; i < 4; i++) gulle(48.23 + (i % 2) * 0.5, 0.62, -24.5 + Math.floor(i / 2) * 0.48, 0.24);
   engel(48.2, -28.9, 49.4, -27.7, 0.9);
   oklar(48.4, -28.6, 9, 6);
-  odun(44.4, -7.5, 47, -6.4, 0.95);
+  odun(32.8, -7.7, 35.2, -6.7, 0.95);
   engel(48.5, -7.5, 49.3, -6.7, 1); // mangal
   for (let i = 0; i < 3; i++) direk([48.9 + Math.cos(i * 2.1) * 0.32, 0, -7.1 + Math.sin(i * 2.1) * 0.32], [48.9 + Math.cos(i * 2.1) * 0.16, 0.8, -7.1 + Math.sin(i * 2.1) * 0.16], 0.025, DEMIR);
   e.silindir(48.9, 0.74, -7.1, 0.16, 0.34, 0.22, 10, DEMIR, 1.2);

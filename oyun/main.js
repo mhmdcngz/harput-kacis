@@ -16,6 +16,7 @@ import { girisOynat } from './giris.js';
 import { TakipKamerasi } from './kamera.js';
 import { Durus } from './durus.js';
 import { Uyari } from './uyari.js';
+import { Alarm } from './alarm.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
 import cilingir from '../mini-oyunlar/cilingir.js';
 import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
@@ -68,7 +69,7 @@ function havayiAyarla(dt) {
   sahne.background.copy(sahne.fog.color);
   sahne.fog.near += (h.yakin - sahne.fog.near) * k;
   sahne.fog.far += (h.uzak - sahne.fog.far) * k;
-  gokIsigi.intensity += (h.gok - gokIsigi.intensity) * k;
+  gokIsigi.intensity += (h.gok * alarm.isikCarpani - gokIsigi.intensity) * k;
   gunes.intensity += (h.gunes - gunes.intensity) * k;
 }
 
@@ -119,6 +120,7 @@ const taslar = new Taslar(sahne, {
   uygunMu: bosMu,
 });
 taslar.carpinca = () => sesCal('mancinik');
+const alarm = new Alarm(sahne, gokIsigi, nobetciler);
 const isikYolu = new IsikYolu(sahne);
 const parilti = new Parilti(sahne);
 const gedik = new Gedik(sahne);
@@ -187,6 +189,7 @@ function dunyayiDurumaGoreKur() {
   bogusmayiGoster();
   anahtarNesnesi.visible = !durum.anahtar2;
   cilingirNesnesi.visible = !durum.anahtar3;
+  alarm.ayarla(durum.anahtar3);
   sonNobetci.sifirla(false);
   sonNobetci.bitti = gecildi('zindan-kapisi');
   nobetciler.forEach((n) => n.sifirla(true));
@@ -444,11 +447,12 @@ const etkilesimler = [
     yap() {
       if (!sonNobetci.bitti) return arayuz.ileti('Önce saklan! Son nöbetçi geçmeden olmaz.');
       durum.anahtar3 = true;
+      alarm.baslat();
       cilingirNesnesi.visible = false;
       sesCal('anahtar');
       arayuz.ileti(!durum.anahtar2 ? 'Kandilin arkasında bir çilingir seti! Şimdi ışık sızan yan hücredeki anahtarı bul.'
         : anahtarDenendi ? 'Kandilin arkasında bir çilingir seti! Zindan kapısını bununla açabilirsin.'
-          : 'Kandilin arkasında bir çilingir seti! Ama önce kapıda 2. anahtarı dene.', 6);
+          : 'Kandilin arkasında bir çilingir seti! Ama önce kapıda 2. anahtarı dene.', 10);
     },
   },
   {
@@ -476,7 +480,7 @@ const etkilesimler = [
       sesCal('kapi');
       gorevKaydet('avlu');
       isigiAyarla();
-      arayuz.ileti('Kapı açıldı! Karşı duvara bir meşalenin ışığı vuruyor, biri önden gidiyor. Işığı takip et, nöbetçiye görünme.', 7);
+      arayuz.ileti('Kapı açıldı! Kale ayakta, biri elinde meşaleyle önden koşuyor. Duvara vuran ışığı takip et, nöbetçiye görünme.', 7);
     },
   },
   {
@@ -818,6 +822,7 @@ cizici.setAnimationLoop((simdi) => {
   parilti.guncelle(dt);
   avlu.guncelle(dt, oyuncu.position.x);
   havayiAyarla(dt);
+  if (alarm.guncelle(dt, kip, oyuncu.position)) arayuz.ileti('Kale kapısının parmaklığı iniyor! Artık tek yol surlar.', 5);
   // Mini oyun sürerken kamera onundur
   if (mini) miniKare(Math.min(dt, 0.1));
   else if (kip === 'son' && sonSahne.veda) sonSahne.veda.kameraKur();
@@ -834,4 +839,4 @@ arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
 ], 'Başla', () => girisOynat().then(yeniOyun));
 
 // Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
-if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => takipKamerasi.yon, takipKamerasi, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik, engeller, isikYolu, isigiAyarla, kapilar, manzara };
+if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => takipKamerasi.yon, takipKamerasi, taslar, cizim: () => cizici.info.render, kamera, sahne, gedik, engeller, alarm, isikYolu, isigiAyarla, kapilar, manzara };
