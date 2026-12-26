@@ -163,6 +163,8 @@ let anahtarDenendi = false;
 if (SIFRELI_KAPI) kilitTak(THREE, kapilar.oda.grup);
 let odaKirildi = false; // gardiyan odasının kapısı açıldı
 let sifreSoylendi = false, sifreDuyuldu = false; // bu gelişte söylendi, en az bir kez sonuna kadar dinlendi
+let sifreYakin = 0, sifreUzak = 0; // son söyleyişten beri kapıya en yakın gelinen, sonra en çok uzaklaşılan yer (m)
+const CEKILME = 1.2, YAKLASMA = 0.5; // şifreyi yeniden duymak için: bu kadar geri çekil, sonra bu kadar yaklaş (m)
 let surYarisi = false; // ilk sur nöbetçisi geçildi: kaybedince aradaki cepten devam
 const takipKamerasi = new TakipKamerasi(kamera, oyuncu);
 const uyari = new Uyari(sahne, [sonNobetci, ...nobetciler]);
@@ -758,10 +760,17 @@ function bolgeleriDenetle() {
     if (!durum.secim && (Math.hypot(x - SECIM_YERI.x, z - SECIM_YERI.z) < SECIM_YERI.r || Math.hypot(x - 36, z + 29.5) < 3 || (x > 46.5 && x < 50 && z > -13.5))) return secimiSor();
     if (durum.secim === 'kurtar' && !durum.kardesYaninda && x > 48.6 && x < 50 && z > -12 && z < -9) arayuz.ileti('Kız kardeşini bırakıp gidemezsin.', 2);
     if (SIFRELI_KAPI && durum.secim === 'kurtar' && !kapilar.oda.kilitsizMi()) {
+      const u = Math.hypot(x - 36, z + 30);
+      if (sifreSoylendi && !arayuz.konusanVar()) { // söz sürerken yeniden başlamaz
+        if (u < sifreYakin) sifreYakin = sifreUzak = u;
+        sifreUzak = Math.max(sifreUzak, u);
+        if (sifreUzak - sifreYakin > CEKILME && sifreUzak - u > YAKLASMA) sifreSoylendi = false; // birkaç adım çekilip yaklaşan yeniden duyar
+      }
       if (!sifreSoylendi && gecitte(oyuncu.position) && z < -26) {
         sifreSoylendi = true;
+        sifreYakin = sifreUzak = u;
         arayuz.konus([KONUSMA.sifre[durum.sifre]], null, () => { sifreDuyuldu = true; });
-      } else if (sifreSoylendi && sifreDuyuldu && Math.hypot(x - 36, z + 30) > 7) sifreSoylendi = false; // uzaklaşıp dönen yeniden duyar
+      }
     }
     if (durum.secim === 'kac' && !gedik.basladi && x > 97.2 && x < 102) {
       gedik.baslat();

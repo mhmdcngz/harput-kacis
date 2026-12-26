@@ -70,6 +70,7 @@ export function konus(sozler, basla, bitince) {
   sonrakiSoz();
 }
 // Yalnız o an kimse konuşmuyorsa söylenir.
+export const konusanVar = () => konusuluyor;
 export function araSoz(sozler) { if (!konusuluyor) konus(sozler); }
 function sonrakiSoz() {
   clearTimeout(iletiSayaci);
