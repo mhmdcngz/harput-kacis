@@ -9,8 +9,12 @@ export const durum = {
   kardesYaninda: false,
   sonGorev: 'hucre',
   sifre: Math.floor(Math.random() * 3), // gardiyan odasının şifresi (0-2); yakalanınca değişmez
+  zor: false, // başlangıç ekranında seçilir; yakalanınca ve durumuSifirla'da değişmez
   secim: null, // null | 'kurtar' | 'kac'; ışığın sonunda seçilir, bir daha değişmez
 };
+
+// Zor modda yol gösteren yazı çıkmaz: ikinci metin verilmişse o, yoksa boş döner.
+export const ipucuMetni = (kolay, zor = '') => (durum.zor ? zor : kolay);
 
 export function durumuSifirla(sure = TOPLAM_SURE) {
   Object.assign(durum, {

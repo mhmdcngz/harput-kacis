@@ -4,6 +4,7 @@
 
 import { kolTut } from './kol.js';
 import { anahtarYap } from './anahtar.js';
+import { ipucuMetni } from '../oyun/durum.js';
 
 // ---------- Zorluk ayarı ----------
 const CEKIS = 0.05;          // her basışta anahtarın geldiği yol (1 = tamamı). Büyürse kolaylaşır.
@@ -53,7 +54,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
         evre = 'uyari'; evreKalan = UYARI;
       } else if (evre === 'uyari') {
         evre = 'cirpinma'; evreKalan = CIRPINMA;
-        yazi('Gardiyan çırpınıyor, daha hızlı bas!', '#ff9b7a');
+        yazi(ipucuMetni('Gardiyan çırpınıyor, daha hızlı bas!', 'Gardiyan çırpınıyor!'), '#ff9b7a');
         ses.homurtu();
       } else {
         evre = 'sakin'; evreKalan = rastgeleSakin();
@@ -92,7 +93,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     kap.addEventListener('pointerdown', (olay) => { if (olay.button === 0) cek(); }, { signal: iptal });
     iptal.addEventListener('abort', () => { sahne.geriAl(); ses.kapat(); }, { once: true });
 
-    yazi('Anahtar gardiyanın kemerinde. E\'ye art arda bas!');
+    yazi(ipucuMetni('Anahtar gardiyanın kemerinde. E\'ye art arda bas!', 'E\'ye art arda bas!'));
     herKare(ilerle);
   });
 }

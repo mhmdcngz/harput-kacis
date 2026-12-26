@@ -28,6 +28,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #ekran[data-ad=secim] { background: #14100ccc; }
 #ekran[data-ad=secim] button { margin: 1.2em .5em 0; background: #4a3820; color: #f2e8d5; border: 2px solid #f2c66d; }
 #ekran[data-ad=secim] button:focus, #ekran[data-ad=secim] button:hover { background: #f2c66d; color: #20160a; outline: none; }
+#ekran .secenekler { display: flex; justify-content: center; gap: 2em; }
+#ekran[data-ad=baslangic] button { min-width: 8em; background: #4a3820; color: #f2e8d5; border: 2px solid #f2c66d; }
+#ekran[data-ad=baslangic] button:focus, #ekran[data-ad=baslangic] button:hover { background: #f2c66d; color: #20160a; outline: none; }
 #ekran .kucuk { font-size: .8em; opacity: .75; }
 #uyari { inset: 0; }
 #uyari[hidden] { display: none; }
