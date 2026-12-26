@@ -87,3 +87,15 @@ export function canlandir(dt) {
     c.mikser.update(dt);
   }
 }
+
+// Çoğaltılacak modeller için (ev, cadir): sahneyi verir; dosya yoksa ya da bozuksa null.
+export async function modelAl(ad) {
+  const yol = varlikYolu(`modeller/${ad}.glb`);
+  if (!yol) return null;
+  try {
+    return (await yukleyici.loadAsync(yol)).scene;
+  } catch (hata) {
+    console.warn(`${ad}.glb yüklenemedi, kutu gösteriliyor`, hata);
+    return null;
+  }
+}
