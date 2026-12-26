@@ -163,6 +163,7 @@ function bogusmaSahnesi({ THREE, kamera, grup, hedef, oyuncu }) {
   const boyun = V(0, 0, 0);
 
   const anahtar = anahtarYap(THREE);
+  anahtar.scale.setScalar(1.15);
   grup.add(anahtar);
 
   // Kemerden anahtara uzanan zincir

@@ -50,11 +50,11 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     const anahtar = new THREE.Group();
     const govde = anahtarYap(THREE);
     govde.rotation.z = Math.PI / 2;
-    govde.scale.setScalar(1.4);
+    govde.scale.setScalar(1.3);
     anahtar.add(govde);
     anahtar.position.copy(yer(-0.42, -0.4, 1.1)); // ucu kilit deliğinde
     const uzan = kolTut(THREE, oyuncu, 'Sol');
-    const bilek = anahtar.position.clone().add(v(-0.13, 0, 0.03));
+    const bilek = anahtar.position.clone().add(v(-0.17, 0, 0.05));
     const parmak = v(1, 0, -0.1).normalize(), asagiDogru = v(-0.2, -1, -0.3);
     grup.add(anahtar);
 
@@ -110,7 +110,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
       // Önce anahtar ve kilit, gardiyanlar girince geniş açı
       const yakin = t < GARDIYAN_GIRIS;
       const k = Math.min(1, (yakin ? 6 : 3) * dt);
-      kameraYeri.lerp(yakin ? yer(-1.45, -0.75, 1.5) : yer(-1.2, 5.3, 3.4), k);
+      kameraYeri.lerp(yakin ? yer(-1.02, -1.12, 1.45) : yer(-1.2, 5.3, 3.4), k);
       kameraBakisi.lerp(yakin ? yer(-0.1, -0.2, 1.12) : yer(-3.4, 1, 0.6), k);
       kamera.position.copy(kameraYeri);
       kamera.lookAt(kameraBakisi);
