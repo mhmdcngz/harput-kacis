@@ -38,7 +38,7 @@ Sıra:
 
 **Mini oyunlar 3D sahnede geçer, yazı ve gösterge üstte ince durur.** Kamera, kapı ve oyuncu sana hazır verilir.
 
-Kız kardeşin takip etmesi, "kurtar ya da kaç" seçimi ve kısa son sahne hazır, yeniden yazma. Nasıl ekleneceği aşağıda: [Mini oyun ekleme](#mini-oyun-ekleme-mali).
+Kız kardeşin takip etmesi, ışığın sonundaki "Kaç / Kurtar" seçimi, parlayan duvar ve kısa son sahneler hazır, yeniden yazma. Nasıl ekleneceği aşağıda: [Mini oyun ekleme](#mini-oyun-ekleme-mali).
 
 ### Ömer: `modeller/`, `sesler/`, `gorseller/`
 
@@ -138,7 +138,7 @@ Her mini oyun `mini-oyunlar/` içinde bir dosyadır ve tek bir işlev dışa ver
 | `gardiyan-anahtari.js` | Hücrede, 1. anahtar alınırken |
 | `cilingir.js` | Zindan kapısında (3 hak mini oyunun içinde sayılır) |
 | `kapi-kirma.js` | Gardiyan odasının kapısında |
-| `final.js` | Gizli geçitte, son sahneden önce |
+| `final.js` | Gizli geçitte, son sahneden önce. Yalnız kurtarma yolunda açılır; kaçış yolunda mini oyun yoktur |
 
 Mini oyunlar düz ekran değildir, **oyunun 3D sahnesinde geçer**. Kamerayı kapıya yaklaştırırsın, parçaları sahneye koyarsın; yazı ve gösterge üstte ince durur. Çalışan örnek (denemek için `cilingir.js` içine yapıştır):
 
@@ -186,7 +186,7 @@ Sana verilenler:
 | `herKare(fn)` | `fn(dt)` her karede çağrılır (`dt` saniye). Bitince kendiliğinden durur |
 | `nesne(ad, [en, boy, derinlik], renk)` | `modeller/ad.glb` varsa modeli, yoksa kutuyu verir. Sıfır noktası tabanının ortasıdır |
 | `kap` | Sahnenin üstünde saydam `div`. Yalnız ince yazı ve gösterge için (yeşil bar, kalan hak). Arka plan verme, sahneyi örter |
-| `durum` | Ortak bilgiler (`anahtar1`, `anahtar2`, `anahtar3`, `kalanSure`, `kardesYaninda`, `sonGorev`). Yalnız oku |
+| `durum` | Ortak bilgiler (`anahtar1`, `anahtar2`, `anahtar3`, `kalanSure`, `kardesYaninda`, `sonGorev`, `secim`: `null`, `'kurtar'` ya da `'kac'`). Yalnız oku |
 | `iptal` | Mini oyun bitince ya da süre dolunca tetiklenir. Dinleyicilere `{ signal: iptal }` ver |
 
 - `hedef` ve `oyuncu` ile istediğin gibi oyna (salla, döndür, gizle); bitince oyun ikisini de eski hâline getirir, sonra kapıyı kendisi açar.

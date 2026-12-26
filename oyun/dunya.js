@@ -85,10 +85,10 @@ export function dunyaKur(sahne) {
 
   // ---------- Bölüm 3: Surlar ----------
   zemin(50, -14.5, 102, -7.5, 0x8d8064);
-  duvar('x', -14.5, 50, 102, [], 1.1, SUR); duvar('x', -7.5, 50, 102, [], 1.1, SUR);
+  duvar('x', -14.5, 50, 102, [], 1.1, SUR); duvar('x', -7.5, 50, 102, [[99.2, 101.4]], 1.1, SUR); // aradaki parça gedik.js'te
   for (let x = 51; x < 102; x += 2) { // mazgal dişleri (yalnız görüntü)
     kutu(x, -14.65, x + 0.9, -14.35, 0.5, SUR, 1.1);
-    kutu(x, -7.65, x + 0.9, -7.35, 0.5, SUR, 1.1);
+    if (x + 0.9 < 99.2) kutu(x, -7.65, x + 0.9, -7.35, 0.5, SUR, 1.1);
   }
   duvar('z', 53, -12.5, -7.5, [], 2.4, SUR);
   engel(57, -12.1, 63, -9.9, 2.4, SUR); engel(65, -12.1, 71, -9.9, 2.4, SUR);
@@ -110,25 +110,6 @@ export function dunyaKur(sahne) {
   for (const [renk, geolar] of parcalar) {
     sahne.add(new THREE.Mesh(mergeGeometries(geolar), new THREE.MeshLambertMaterial({ color: renk })));
   }
-
-  // Yol levhaları
-  levha(sahne, '← Gardiyan odası', 26, 2.9, -20);
-  levha(sahne, 'Surlar ve sarnıç →', 26, 2.9, -17);
-  levha(sahne, 'Gardiyan odası', 36, 2.7, -29.7);
-  levha(sahne, 'Surlar ve sarnıç', 49.7, 2.9, -10.5);
-}
-
-function levha(sahne, yazi, x, y, z) {
-  const tuval = document.createElement('canvas');
-  tuval.width = 512; tuval.height = 96;
-  const c = tuval.getContext('2d');
-  c.fillStyle = '#2b1d10'; c.fillRect(0, 0, 512, 96);
-  c.fillStyle = '#f2d9a0'; c.font = 'bold 46px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(yazi, 256, 50);
-  const im = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tuval) }));
-  im.scale.set(2.4, 0.45, 1);
-  im.position.set(x, y, z);
-  sahne.add(im);
 }
 
 // Kapı: kapalıyken engel, açılınca menteşesinden döner.

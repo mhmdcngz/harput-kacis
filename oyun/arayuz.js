@@ -61,3 +61,29 @@ export function ekranAc(ad, baslik, paragraflar, dugme, tiklaninca) {
   tus.focus();
   tus.addEventListener('click', () => { ekran.classList.remove('acik'); ekran.innerHTML = ''; tiklaninca(); }, { once: true });
 }
+
+// Oyunu durduran seçim ekranı. secenekler: [{ yazi, deger }]
+export function secimAc(baslik, secenekler, secilince) {
+  const ekran = al('ekran');
+  ekran.style.backgroundImage = '';
+  ekran.dataset.ad = 'secim';
+  ekran.innerHTML = `<div><h1>${baslik}</h1>${secenekler.map((s, i) => `<button data-i="${i}">${s.yazi}</button>`).join('')}<p class="kucuk">Fareyle tıkla ya da ← → ile seçip Enter'a bas</p></div>`;
+  ekran.classList.add('acik');
+  const dugmeler = [...ekran.querySelectorAll('button')];
+  const tuslar = new AbortController();
+  dugmeler[0].focus();
+  addEventListener('keydown', (olay) => {
+    const yon = { ArrowLeft: -1, ArrowUp: -1, KeyA: -1, ArrowRight: 1, ArrowDown: 1, KeyD: 1 }[olay.code];
+    if (!yon || olay.repeat) return;
+    olay.preventDefault();
+    const simdi = dugmeler.indexOf(document.activeElement);
+    dugmeler[simdi < 0 ? 0 : (simdi + yon + dugmeler.length) % dugmeler.length].focus();
+  }, { signal: tuslar.signal });
+  dugmeler.forEach((d) => d.addEventListener('click', () => {
+    if (tuslar.signal.aborted) return;
+    tuslar.abort();
+    ekran.classList.remove('acik');
+    ekran.innerHTML = '';
+    secilince(secenekler[d.dataset.i].deger);
+  }));
+}

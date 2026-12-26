@@ -8,11 +8,12 @@ export const durum = {
   kalanSure: TOPLAM_SURE,
   kardesYaninda: false,
   sonGorev: 'hucre',
+  secim: null, // null | 'kurtar' | 'kac'; ışığın sonunda seçilir, bir daha değişmez
 };
 
 export function durumuSifirla(sure = TOPLAM_SURE) {
   Object.assign(durum, {
     anahtar1: false, anahtar2: false, anahtar3: false,
-    kalanSure: sure, kardesYaninda: false, sonGorev: 'hucre',
+    kalanSure: sure, kardesYaninda: false, sonGorev: 'hucre', secim: null,
   });
 }
