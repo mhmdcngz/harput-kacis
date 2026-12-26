@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { isin, zeminY, gecitUzakligi } from './dunya.js';
 import { tavanY } from './ic-mekan.js';
+import { gecitte, gecitTavani } from './ortulu-gecit.js';
 
 const UZAKLIK = 3.1, OMUZ = 0.36, GOZ = 1.58;
 const PAY = 0.22;         // duvarla kamera arası
@@ -41,7 +42,7 @@ export class TakipKamerasi {
     const { kamera, oyuncu } = this;
     const p = oyuncu.position;
     const odada = p.x > 33 && p.x < 39 && p.z < -30;
-    const acikta = p.x > 22 && p.x < 102 && !odada;
+    const acikta = p.x > 22 && p.x < 102 && !odada && !gecitte(p);
     this.egim = THREE.MathUtils.clamp(this.egim, EN_YUKARI, acikta ? EN_ASAGI_ACIK : EN_ASAGI);
     this.y += (p.y - this.y) * (1 - Math.exp(-10 * dt)); // basamakta zıplamasın
 
@@ -68,7 +69,7 @@ export class TakipKamerasi {
     kamera.position.copy(omuz).addScaledVector(ileri, -this.uzaklik);
     const yerden = zeminY(kamera.position.x, kamera.position.z) + 0.25;
     const k = kamera.position;
-    const tavan = k.x < 22 ? tavanY(k.x, k.z) - 0.25 : odada ? 2.6 : k.x > 101 && k.x < 103 ? 2.45 : Infinity;
+    const tavan = k.x < 22 ? tavanY(k.x, k.z) - 0.25 : odada ? 2.6 : k.x > 30 && k.x < 42 ? gecitTavani(k) : k.x > 101 && k.x < 103 ? 2.45 : Infinity;
     k.y = Math.max(yerden, Math.min(tavan, k.y));
     bakis.copy(omuz).addScaledVector(ileri, 6);
     oyuncu.visible = this.uzaklik > GIZLE;
