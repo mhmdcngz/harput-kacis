@@ -7,7 +7,7 @@ LocalHost takımının game jam oyunu. Tarayıcıda oynanan, 3 bölümlük 3D ka
 
 ## Şu an ne durumda?
 
-Oyun baştan sona oynanıyor: 3 bölüm, 3 anahtar, nöbetçiler, 10 dakikalık süre, ışığın sonunda "Kaç / Kurtar" seçimi, iki son. Kale, şehir ve minare gerçek Harput'a bakılarak yapıldı. Dört mini oyun ve kız kardeşin takibi oyuna bağlı.
+Oyun baştan sona oynanıyor: 3 bölüm, 3 anahtar, nöbetçiler, 10 dakikalık süre, ışığın sonunda "Kaç / Kurtar" seçimi, iki son. Kale, şehir ve minare gerçek Harput'a bakılarak yapıldı. Dört mini oyun ve kız kardeşin takibi oyuna bağlı. Sürpriz kural (3. anahtar alınınca alarm): davullar, yanan meşaleler, hızlanan nöbetçiler ve inen kale kapısı `oyun/alarm.js` içinde.
 
 ## Başlamadan önce (bir kez)
 
