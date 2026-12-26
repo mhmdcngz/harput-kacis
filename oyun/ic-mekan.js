@@ -32,7 +32,7 @@ export function zeminY(x, z) {
 }
 
 // Meşaleler: x, z ve duvarın baktığı yön
-const MESALELER = [
+export const MESALELER = [
   [-4.2, -2.85, 0, 1], [3.4, -2.85, 0, 1], [14.6, -2.85, 0, 1], [21.85, -4.5, -1, 0], [19.15, -9.2, 1, 0],
   [21.85, -13.6, -1, 0], [19.15, -17.6, 1, 0], [-1.85, 2.9, 1, 0], [17, -13.85, 0, 1], [-10.6, -4.35, 0, 1],
   [7, 3.85, 0, -1], [-13.85, -2.3, 1, 0],
@@ -50,6 +50,12 @@ export function tavanY(x, z) {
   const u = x < 19 ? 0 : Math.min(1, Math.max(0, (-12.4 - z) / 4));
   const ince = gurultu(+x.toFixed(3), 6, +z.toFixed(3));
   return (1 - u) * (ZINDAN_Y + 3.02 + 0.16 * dalga(x * 1.7, z * 1.7) + 0.12 * ince) + u * (2.81 + 0.1 * ince);
+}
+
+// Tavanın en alçak hâli, pürüzsüz: kamera altında titremeden kayar
+export function zindanTavani(x, z) {
+  const u = x < 19 ? 0 : Math.min(1, Math.max(0, (-12.4 - z) / 4));
+  return (1 - u) * (ZINDAN_Y + 3.02) + u * 2.81;
 }
 
 // Üçgenleri malzemeye göre biriktirir, sonunda tek parça çizer.

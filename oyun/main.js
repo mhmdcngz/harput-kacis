@@ -167,6 +167,7 @@ let manzaraGorundu = false, manzaraZamani = 0; // surlara ilk çıkışta bir ke
 function dikDur() {
   egik = false;
   egilme = ziplamaY = ziplamaHizi = takipKamerasi.alcal = 0;
+  takipKamerasi.govdeyiAyarla();
   durusOyuncu.geriAl();
   durusKardes.geriAl();
   oyuncu.position.y = zeminY(oyuncu.position.x, oyuncu.position.z);
@@ -326,6 +327,7 @@ async function miniOyun(baslat, hedef) {
   dikDur();
   hizVektoru.set(0, 0, 0);
   escBasildi = false;
+  if (baslat === cilingir) oyuncu.visible = takipKamerasi.uzaklik > 0.85; // orada kamera yerinde kalır, gövde önünü kapatmasın
   const bu = oturum;
   kip = 'mini';
   tuslar.clear();
@@ -783,7 +785,7 @@ function kamerayiYerlestir(dt = 1) {
     // Yumuşak git, bekle, dön
     const p = Math.min(1, manzaraZamani / 0.5, (MANZARA_SURESI - manzaraZamani) / 0.4);
     const k = p * p * (3 - 2 * p);
-    oyuncu.visible = true;
+    takipKamerasi.govdeyiAyarla();
     kamera.position.lerp(manzara.bakis.konum, k);
     kameraBakisi.lerp(manzara.bakis.hedef, k);
   }
