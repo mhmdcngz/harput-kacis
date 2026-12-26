@@ -1,6 +1,6 @@
 // Omuz arkasından takip kamerası. Duvara gelince oyuncuya yaklaşır; hiçbir zaman duvarın içine ya da üstüne çıkmaz.
 import * as THREE from 'three';
-import { isin, zeminY } from './dunya.js';
+import { isin, zeminY, gecitUzakligi } from './dunya.js';
 import { tavanY } from './ic-mekan.js';
 
 const UZAKLIK = 3.1, OMUZ = 0.36, GOZ = 1.58;
@@ -47,9 +47,10 @@ export class TakipKamerasi {
     const s = Math.sin(this.yon), c = Math.cos(this.yon), ce = Math.cos(this.egim);
     ileri.set(s * ce, -Math.sin(this.egim), c * ce);
     eksen.set(p.x, this.y + GOZ, p.z);
-    // Sağ omuz; dar yerde ortaya çekilir
-    a.set(p.x - c * (OMUZ + PAY), eksen.y, p.z + s * (OMUZ + PAY));
-    const yer = Math.max(0, isin(eksen, a, true) * (OMUZ + PAY) - PAY);
+    // Sağ omuz; dar yerde ve kapı önünde ortaya çekilir ki kapıya nişan almak kolay olsun
+    const pay = OMUZ * THREE.MathUtils.clamp((gecitUzakligi(p) - 0.7) / 1.6, 0.1, 1) + PAY;
+    a.set(p.x - c * pay, eksen.y, p.z + s * pay);
+    const yer = Math.max(0, isin(eksen, a, true) * pay - PAY);
     omuz.set(p.x - c * yer, eksen.y, p.z + s * yer);
 
     let bos = UZAKLIK + PAY;

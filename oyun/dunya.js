@@ -10,6 +10,10 @@ export { zeminY };
 
 export const engeller = []; // { x0, x1, z0, z1, h, saydam?, acik? }
 const KALINLIK = 0.3;
+// 1,2 m'lik kapı ve hücre geçişleri: x, z, duvar z boyunca mı
+const GECITLER = [
+  [0, 0], [7, 0], [14, 0], [11, -3], [19, -12, true], [19, -6.5, true], [22, -18.5, true], [36, -30], [117, -11, true],
+].map(([x, z, dikey = false]) => ({ x, z, dikey }));
 const GEDIK = [99.2, 101.4]; // güney korkuluğundaki boşluk; içini gedik.js doldurur
 
 export function dunyaKur(sahne) {
@@ -85,7 +89,9 @@ export function dunyaKur(sahne) {
   engel(40.6, -14.4, 41.8, -13.2, 1.5, dis.sandiklar);
 
   // ---------- Bölüm 3: Surlar ----------
+  const ilk = engeller.length;
   duvar('x', -14.5, 50, 102, [], 1.1, korkuluk); duvar('x', -7.5, 50, 102, [GEDIK], 1.1, korkuluk);
+  engeller.slice(ilk).forEach((e) => { e.kameraH = 1.75; }); // kamera mazgal dişlerinin içine girmesin
   for (let x = 51; x < 102; x += 2) { // mazgal dişleri (yalnız görüntü)
     dis.kutu(x, 1.1, -14.65, x + 0.9, 1.6, -14.35);
     if (x + 0.9 < GEDIK[0] || x > GEDIK[1]) dis.kutu(x, 1.1, -7.65, x + 0.9, 1.6, -7.35);
@@ -114,7 +120,8 @@ export function dunyaKur(sahne) {
 }
 
 // Kapı: kapalıyken engel, açılınca menteşesinden döner.
-export function kapiKur(sahne, ad, x, z, dikey, renk) {
+// yon: -1 ise öbür yana açılır
+export function kapiKur(sahne, ad, x, z, dikey, renk, yon = 1) {
   const grup = new THREE.Group();
   const kanat = nesne(ad, [1.2, 2.2, 0.15], renk);
   kanat.position.x = 0.6;
@@ -131,9 +138,28 @@ export function kapiKur(sahne, ad, x, z, dikey, renk) {
     acikMi: () => !!e.acik,
     ayarla(acik, yalnizGoruntu = false) {
       if (!yalnizGoruntu) e.acik = acik;
-      grup.rotation.y = kapaliAci + (acik ? Math.PI / 2.1 : 0);
+      grup.rotation.y = kapaliAci + (acik ? yon * Math.PI / 2.1 : 0);
     },
   };
+}
+
+// En yakın kapı geçişine uzaklık (m)
+export function gecitUzakligi({ x, z }) {
+  let en = Infinity;
+  for (const g of GECITLER) en = Math.min(en, Math.hypot(x - g.x, z - g.z));
+  return en;
+}
+
+// Kapıdan geçerken karakteri yumuşakça ortaya çeker, pervaza takılmasın. adim: bu karede gidilen yol
+export function gecideHizala(konum, dx, dz) {
+  for (const g of GECITLER) {
+    const boyuna = g.dikey ? konum.x - g.x : konum.z - g.z, enine = g.dikey ? konum.z - g.z : konum.x - g.x;
+    const ileri = g.dikey ? dx : dz, yana = g.dikey ? dz : dx;
+    if (Math.abs(boyuna) > 0.9 || Math.abs(enine) > 0.95 || Math.abs(ileri) < Math.abs(yana) * 0.6) continue;
+    if (boyuna * ileri > 0 && Math.abs(boyuna) > 0.4) continue; // çıkmış, uzaklaşıyor
+    const cek = Math.sign(enine) * Math.min(Math.abs(enine), Math.abs(ileri) * 0.9);
+    if (g.dikey) konum.z -= cek; else konum.x -= cek;
+  }
 }
 
 // Daireyi (karakter) engellerin dışına iter.
@@ -170,7 +196,7 @@ export function isin(a, b, goruntu = false) {
   const o = [a.x, a.y, a.z];
   for (const e of engeller) {
     if (e.acik || e.saydam) continue;
-    const alt = [e.x0, -10, e.z0], ust = [e.x1, goruntu && e.h < 2 ? e.h + (e.taban ??= zeminY((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2)) : e.h, e.z1];
+    const alt = [e.x0, -10, e.z0], ust = [e.x1, goruntu && e.kameraH ? e.kameraH : goruntu && e.h < 2 ? e.h + (e.taban ??= zeminY((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2)) : e.h, e.z1];
     let t0 = 0, t1 = enYakin;
     for (let i = 0; i < 3 && t0 <= t1; i++) {
       if (Math.abs(d[i]) < 1e-9) {
