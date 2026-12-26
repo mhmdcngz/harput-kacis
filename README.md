@@ -36,6 +36,8 @@ Sıra:
 3. `gardiyan-anahtari.js`: demirliklerin arasından gardiyanın anahtarını alma.
 4. `final.js`: gardiyanlar saldırırken kapıyı tutma.
 
+**Mini oyunlar 3D sahnede geçer, yazı ve gösterge üstte ince durur.** Kamera, kapı ve oyuncu sana hazır verilir.
+
 Kız kardeşin takip etmesi, "kurtar ya da kaç" seçimi ve kısa son sahne hazır, yeniden yazma. Nasıl ekleneceği aşağıda: [Mini oyun ekleme](#mini-oyun-ekleme-mali).
 
 ### Ömer: `modeller/`, `sesler/`, `gorseller/`
@@ -138,20 +140,58 @@ Her mini oyun `mini-oyunlar/` içinde bir dosyadır ve tek bir işlev dışa ver
 | `kapi-kirma.js` | Gardiyan odasının kapısında |
 | `final.js` | Gizli geçitte, son sahneden önce |
 
+Mini oyunlar düz ekran değildir, **oyunun 3D sahnesinde geçer**. Kamerayı kapıya yaklaştırırsın, parçaları sahneye koyarsın; yazı ve gösterge üstte ince durur. Çalışan örnek (denemek için `cilingir.js` içine yapıştır):
+
 ```js
 // mini-oyunlar/cilingir.js
-export default function baslat({ kap, durum, iptal }) {
+export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu, herKare, nesne }) {
   return new Promise((bitir) => {
-    kap.innerHTML = '<button style="margin:40vh auto;display:block">Aç</button>';
-    kap.querySelector('button').addEventListener('click', () => bitir('basarili'), { signal: iptal });
-    // başaramazsa: bitir('basarisiz')
+    // Kapının ortasını bul, kamerayı önüne al (zindan kapısının önü batı: -x)
+    const orta = new THREE.Box3().setFromObject(hedef).getCenter(new THREE.Vector3());
+    oyuncu.visible = false; // kameranın önünde durmasın
+    const yer = orta.clone().add(new THREE.Vector3(-1.6, 0.2, 0));
+
+    // Sahneye bir parça koy: modeller/maymuncuk.glb varsa model, yoksa kutu
+    const maymuncuk = nesne('maymuncuk', [0.06, 0.06, 0.7], 0xc8d0d8);
+    maymuncuk.position.copy(orta).add(new THREE.Vector3(-0.4, 0, 0));
+    grup.add(maymuncuk);
+
+    kap.innerHTML = '<p style="position:absolute;bottom:8%;width:100%;text-align:center">Maymuncuk düzken <b>Boşluk</b>\'a bas</p>';
+
+    let sure = 0;
+    herKare((dt) => {
+      sure += dt;
+      kamera.position.lerp(yer, Math.min(1, 6 * dt));
+      kamera.lookAt(orta);
+      maymuncuk.rotation.x = Math.sin(sure * 2) * 0.6;
+    });
+
+    addEventListener('keydown', (olay) => {
+      if (olay.code !== 'Space' || olay.repeat) return;
+      bitir(Math.abs(maymuncuk.rotation.x) < 0.15 ? 'basarili' : 'basarisiz');
+    }, { signal: iptal });
   });
 }
 ```
 
-- `kap`: ekranı kaplayan boş kutu (`div`). İçine HTML ya da `canvas` koy. Bitince oyun kendisi temizler.
-- `durum`: ortak bilgiler (`anahtar1`, `anahtar2`, `anahtar3`, `kalanSure`, `kardesYaninda`, `sonGorev`). Yalnız oku, değiştirme.
-- `iptal`: mini oyun bitince ya da süre dolunca tetiklenir. Dinleyicilere `{ signal: iptal }` ver; `requestAnimationFrame` döngüsünde `if (iptal.aborted) return;` yaz.
+Sana verilenler:
+
+| Ad | Ne |
+|---|---|
+| `THREE` | Three.js kütüphanesi, ayrıca `import` gerekmez |
+| `kamera` | Mini oyun sürerken senin. Bitince oyun kendi kamerasına yumuşak döner |
+| `grup` | Sahneye eklenmiş boş grup. Bütün nesnelerini buraya koy, bitince oyun kaldırır |
+| `hedef` | İlgili 3D nesne: çilingirde zindan kapısı, kapı kırmada oda kapısı, gardiyan anahtarında gardiyan, finalde geçit kapısı |
+| `oyuncu` | Oyuncunun 3D nesnesi |
+| `herKare(fn)` | `fn(dt)` her karede çağrılır (`dt` saniye). Bitince kendiliğinden durur |
+| `nesne(ad, [en, boy, derinlik], renk)` | `modeller/ad.glb` varsa modeli, yoksa kutuyu verir. Sıfır noktası tabanının ortasıdır |
+| `kap` | Sahnenin üstünde saydam `div`. Yalnız ince yazı ve gösterge için (yeşil bar, kalan hak). Arka plan verme, sahneyi örter |
+| `durum` | Ortak bilgiler (`anahtar1`, `anahtar2`, `anahtar3`, `kalanSure`, `kardesYaninda`, `sonGorev`). Yalnız oku |
+| `iptal` | Mini oyun bitince ya da süre dolunca tetiklenir. Dinleyicilere `{ signal: iptal }` ver |
+
+- `hedef` ve `oyuncu` ile istediğin gibi oyna (salla, döndür, gizle); bitince oyun ikisini de eski hâline getirir, sonra kapıyı kendisi açar.
+- Kapıların sıfır noktası ortası değil menteşesidir. Ortasını örnekteki gibi `Box3` ile bul.
+- Kameranın duracağı yön: zindan ve geçit kapısının önü batı (`-x`), oda kapısının önü güney (`+z`), gardiyana hücrenin içinden bakılır (`+z`).
 - Yalnız `'basarili'` ya da `'basarisiz'` döndür. Kapıyı açmayı, anahtarı vermeyi ve başa dönüşü oyun yapar.
 - Mini oyun açıkken karakter durur ama geri sayım sürer.
 - Mini oyun hata verirse oyun kilitlenmesin diye geçilmiş sayılır ve hata konsola yazılır. O yüzden denerken konsola bak.

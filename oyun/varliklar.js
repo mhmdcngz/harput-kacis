@@ -78,6 +78,9 @@ export function nesne(ad, [en, boy, derinlik], renk) {
 // Modelin içinde "idle" ve "walk" animasyonu varsa hareketine göre oynatır.
 export function canlandir(dt) {
   for (const c of canlandiricilar) {
+    let kok = c.grup;
+    while (kok.parent) kok = kok.parent;
+    if (!kok.isScene) { canlandiricilar.delete(c); continue; } // mini oyunla birlikte kaldırıldı
     const hizi = c.grup.position.distanceTo(c.son) / Math.max(dt, 0.001);
     c.son.copy(c.grup.position);
     const yeni = hizi > 0.3 ? c.yuru : c.dur;

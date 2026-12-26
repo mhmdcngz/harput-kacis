@@ -12,6 +12,7 @@ import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
 import final from '../mini-oyunlar/final.js';
 
 const YURUME_HIZI = 4;
+const GORUS_ACISI = 65;
 const KUZEY = Math.PI, DOGU = Math.PI / 2;
 
 // Deneme için: geliştirme sunucusunda ?sure=20 geri sayımı kısaltır.
@@ -23,7 +24,7 @@ const cizici = new THREE.WebGLRenderer({ canvas: tuval, antialias: true });
 const sahne = new THREE.Scene();
 sahne.background = new THREE.Color(0x2a3350);
 sahne.fog = new THREE.Fog(0x2a3350, 60, 420);
-const kamera = new THREE.PerspectiveCamera(65, 1, 0.1, 600);
+const kamera = new THREE.PerspectiveCamera(GORUS_ACISI, 1, 0.1, 600);
 const gokIsigi = new THREE.HemisphereLight(0xdfe6ff, 0x554433, 1.8);
 sahne.add(gokIsigi);
 const gunes = new THREE.DirectionalLight(0xffd9a0, 1.6);
@@ -128,7 +129,8 @@ let anahtarDenendi = false;
 let odaKirildi = false;
 let surYarisi = false; // ilk sur nöbetçisi geçildi: kaybedince aradaki cepten devam
 let iz = []; // kız kardeşin izlediği ayak izleri
-let miniIptal = null;
+let mini = null; // süren mini oyun: { iptal, kareler, grup, geriAl, hata }
+let kameraDonusu = null; // mini oyundan sonra kendi kameramıza yumuşak dönüş
 let sonSahne = null;
 const MANZARA_SURESI = 2.6;
 let manzaraGorundu = false, manzaraZamani = 0; // surlara ilk çıkışta bir kez
@@ -157,6 +159,7 @@ function dunyayiDurumaGoreKur() {
   else kardes.position.set(36, 0, -33.5);
   kardes.visible = true;
   sonSahne = null;
+  kameraDonusu = null;
   tuslar.clear();
   kamerayiYerlestir();
 }
@@ -214,9 +217,8 @@ function kaybet(neden, gorev = durum.sonGorev) {
 function bitisEkrani(ad, baslik, paragraflar) {
   oturum++;
   kip = 'ekran';
-  miniIptal?.abort();
-  arayuz.miniKap.hidden = true;
-  arayuz.miniKap.replaceChildren();
+  miniBitir();
+  kameraDonusu = null;
   arayuz.ustuGoster(false);
   arayuz.ipucu(null);
   arayuz.ileti('');
@@ -227,7 +229,22 @@ function bitisEkrani(ad, baslik, paragraflar) {
 }
 
 // ---------- Mini oyunlar ----------
-async function miniOyun(baslat) {
+// Nesnenin ve parçalarının yerini saklar; dönen işlev hepsini eski hâline getirir.
+function yeriniSakla(kok) {
+  const eski = [];
+  kok.traverse((n) => eski.push([n, n.position.clone(), n.quaternion.clone(), n.scale.clone(), n.visible]));
+  return () => {
+    for (const [n, konum, donus, olcek, gorunur] of eski) {
+      n.position.copy(konum);
+      n.quaternion.copy(donus);
+      n.scale.copy(olcek);
+      n.visible = gorunur;
+    }
+  };
+}
+
+// hedef: mini oyunun ilgili olduğu 3D nesne (kapı ya da gardiyan)
+async function miniOyun(baslat, hedef) {
   const bu = oturum;
   kip = 'mini';
   tuslar.clear();
@@ -237,23 +254,69 @@ async function miniOyun(baslat) {
   const kap = arayuz.miniKap;
   kap.replaceChildren();
   kap.hidden = false;
-  miniIptal = new AbortController();
+  const iptal = new AbortController();
+  const grup = new THREE.Group();
+  sahne.add(grup);
+  const { fov, near, far, zoom } = kamera;
+  const geriAlinacaklar = [yeriniSakla(hedef), yeriniSakla(oyuncu)];
+  const kareler = new Set();
+  let hataVer;
+  const kareHatasi = new Promise((_, reddet) => { hataVer = reddet; });
+  kareHatasi.catch(() => {});
+  mini = {
+    iptal, grup, kareler, hataVer,
+    geriAl() {
+      geriAlinacaklar.forEach((f) => f());
+      kameraDonusu = { t: 0, konum: kamera.position.clone(), yon: kamera.quaternion.clone(), fov: kamera.fov };
+      kamera.up.set(0, 1, 0);
+      Object.assign(kamera, { fov, near, far, zoom });
+      kamera.updateProjectionMatrix();
+    },
+  };
   let sonuc;
   try {
-    sonuc = await baslat({ kap, durum, iptal: miniIptal.signal });
+    sonuc = await Promise.race([kareHatasi, baslat({
+      kap, durum, iptal: iptal.signal,
+      THREE, kamera, grup, hedef, oyuncu, nesne,
+      herKare: (fn) => { if (!iptal.signal.aborted) kareler.add(fn); },
+    })]);
   } catch (hata) {
     // Bozuk bir mini oyun oyunu kilitlemesin: geçilmiş say, hatayı konsola yaz.
     console.error('Mini oyun hatası, geçilmiş sayıldı:', hata);
     sonuc = 'basarili';
   }
   if (bu !== oturum) return null; // süre bitti
-  miniIptal.abort();
-  kap.hidden = true;
-  kap.replaceChildren();
+  miniBitir();
   tuslar.clear();
   kip = 'oyna';
   if (sonuc === 'basarili') fareyiKilitle();
   return sonuc;
+}
+
+// Mini oyunun sahnede ve ekranda bıraktığı her şeyi kaldırır.
+function miniBitir() {
+  if (!mini) return;
+  const { iptal, grup, kareler, geriAl } = mini;
+  mini = null;
+  iptal.abort();
+  kareler.clear();
+  geriAl();
+  sahne.remove(grup);
+  grup.traverse((n) => {
+    n.geometry?.dispose();
+    [n.material].flat().forEach((malzeme) => malzeme?.dispose());
+  });
+  arayuz.miniKap.hidden = true;
+  arayuz.miniKap.replaceChildren();
+}
+
+function miniKare(dt) {
+  try {
+    for (const fn of mini.kareler) fn(dt);
+  } catch (hata) {
+    mini?.kareler.clear();
+    mini?.hataVer(hata);
+  }
 }
 
 // ---------- Etkileşimler ----------
@@ -263,7 +326,7 @@ const etkilesimler = [
     x: 1.2, z: 0.5, r: 1.6,
     metin: () => (!durum.anahtar1 ? 'Gardiyanın anahtarını kap' : null),
     async yap() {
-      const sonuc = await miniOyun(gardiyanAnahtari);
+      const sonuc = await miniOyun(gardiyanAnahtari, gardiyan);
       if (sonuc === 'basarisiz') return kaybet('Gardiyan kurtuldu.');
       if (sonuc !== 'basarili') return;
       durum.anahtar1 = true;
@@ -322,7 +385,7 @@ const etkilesimler = [
       }
       if (!durum.anahtar3) return arayuz.ileti('Bu anahtar uymuyor. Kapının yanındaki masaya bak.');
       gorevKaydet('zindan-kapisi');
-      const sonuc = await miniOyun(cilingir);
+      const sonuc = await miniOyun(cilingir, kapilar.zindan.grup);
       if (sonuc === 'basarisiz') return kaybet('Maymuncuk kırıldı.');
       if (sonuc !== 'basarili') return;
       kapilar.zindan.ayarla(true);
@@ -335,7 +398,7 @@ const etkilesimler = [
     x: 36, z: -29.6, r: 1.5,
     metin: () => (kapilar.oda.acikMi() ? null : 'Gardiyan odasının kapısını kır'),
     async yap() {
-      const sonuc = await miniOyun(kapiKirma);
+      const sonuc = await miniOyun(kapiKirma, kapilar.oda.grup);
       // Hikâye kararı: burada yakalanınca bölümün başına (koridora) dönülür.
       if (sonuc === 'basarisiz') return kaybet('Gürültüyü duyan gardiyanlar seni yakaladı.', 'koridor');
       if (sonuc !== 'basarili') return;
@@ -359,7 +422,7 @@ const etkilesimler = [
     x: 116.6, z: -11, r: 1.6,
     metin: () => (kapilar.gecit.acikMi() ? null : 'Gizli geçidi 2. anahtarla aç'),
     async yap() {
-      const sonuc = await miniOyun(final);
+      const sonuc = await miniOyun(final, kapilar.gecit.grup);
       if (sonuc === 'basarisiz') return kaybet('Gardiyanlar geçide ulaşmadan seni yakaladı.');
       if (sonuc !== 'basarili') return;
       sonSahneyiBaslat();
@@ -579,6 +642,16 @@ function kamerayiYerlestir(dt = 1) {
     kameraBakisi.lerp(manzara.bakis.hedef, k);
   }
   kamera.lookAt(kameraBakisi);
+  if (kameraDonusu) {
+    const d = kameraDonusu;
+    d.t += dt / 0.6;
+    const p = Math.min(1, d.t), k = p * p * (3 - 2 * p);
+    kamera.position.lerpVectors(d.konum, kamera.position, k);
+    kamera.quaternion.slerpQuaternions(d.yon, kamera.quaternion.clone(), k);
+    kamera.fov = d.fov + (GORUS_ACISI - d.fov) * k;
+    if (p === 1) kameraDonusu = null;
+    kamera.updateProjectionMatrix();
+  }
 }
 
 let onceki = performance.now();
@@ -595,7 +668,9 @@ cizici.setAnimationLoop((simdi) => {
   }
   if (kip !== 'ekran') arayuz.ustuYaz(durum, gorevMetni());
   havayiAyarla(dt);
-  kamerayiYerlestir(dt);
+  // Mini oyun sürerken kamera onundur
+  if (mini) miniKare(Math.min(dt, 0.1));
+  else kamerayiYerlestir(dt);
   cizici.render(sahne, kamera);
 });
 
@@ -607,4 +682,4 @@ arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden Kaçış', [
 ], 'Başla', yeniOyun);
 
 // Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
-if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => kameraYonu, taslar, cizim: () => cizici.info.render };
+if (import.meta.env.DEV || location.hash === '#deneme') window.oyun = { durum, oyuncu, kardes, nobetciler, sonNobetci, kip: () => kip, yon: () => kameraYonu, taslar, cizim: () => cizici.info.render, kamera, sahne };

@@ -145,6 +145,7 @@ export function kapiKur(sahne, ad, x, z, dikey, renk) {
     : { x0: x - 0.6, x1: x + 0.6, z0: z - 0.1, z1: z + 0.1, h: 2.2 };
   engeller.push(e);
   return {
+    grup,
     acikMi: () => !!e.acik,
     ayarla(acik, yalnizGoruntu = false) {
       if (!yalnizGoruntu) e.acik = acik;
