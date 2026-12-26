@@ -45,6 +45,13 @@ function gurultu(x, y, z) {
 }
 const dalga = (x, z) => 0.5 + 0.25 * Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.6)) + 0.25 * Math.sin(z * 1.1 + 1.3 * Math.sin(x * 0.7));
 
+// Zindan tavanı: tabandan 3-3,3 m yukarıda, basamaklarla birlikte yükselir. Avlu kapısının önünde sur üstünü aşmaz.
+export function tavanY(x, z) {
+  const u = x < 19 ? 0 : Math.min(1, Math.max(0, (-12.4 - z) / 4));
+  const ince = gurultu(+x.toFixed(3), 6, +z.toFixed(3));
+  return (1 - u) * (ZINDAN_Y + 3.02 + 0.16 * dalga(x * 1.7, z * 1.7) + 0.12 * ince) + u * (2.81 + 0.1 * ince);
+}
+
 // Üçgenleri malzemeye göre biriktirir, sonunda tek parça çizer.
 class Yigin {
   constructor(isik) { this.p = []; this.c = []; this.isik = isik; this.renk = new THREE.Color(); }
@@ -239,10 +246,24 @@ export function zindanKur(sahne) {
   const nx = X.length - 1, nz = Z.length - 1;
   const bos = Array.from({ length: nx }, (_, i) => Array.from({ length: nz }, (_, j) => bosta((X[i] + X[i + 1]) / 2, (Z[j] + Z[j + 1]) / 2)));
   const zeminKose = (x, z, taban) => [x, taban - 0.05 * gurultu(x, 3, z), z];
+  // Tavan duvarların içine iki göz taşar; oynayan duvar yüzüyle arasında yarık kalmaz.
+  const tavanli = (i, j) => {
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (bos[i + a]?.[j + b]) return true;
+    return false;
+  };
+  const is = (x, z) => 1 - 0.55 * Math.max(0, ...MESALELER.map((m) => 1 - Math.hypot(x - m.x, z - m.z) / 0.75));
+  const tavan = (x0, z0, x1, z1) => {
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, K = [[x0, z0], [mx, z0], [x1, z0], [x1, mz], [x1, z1], [mx, z1], [x0, z1], [x0, mz]];
+    for (let k = 0; k < 8; k++) {
+      const ton = 1 + 0.5 * gurultu(mx, k, mz); // keski izleri
+      for (const [x, z] of [[mx, mz], K[k], K[(k + 1) % 8]]) kaya.nokta(x, tavanY(x, z), z, 0x98989a, ton * is(x, z));
+    }
+  };
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x0 = X[i], x1 = X[i + 1], z0 = Z[j], z1 = Z[j + 1], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     const komsular = [[i - 1, j, x0, z0, x0, z1], [i + 1, j, x1, z0, x1, z1], [i, j - 1, x0, z0, x1, z0], [i, j + 1, x0, z1, x1, z1]];
-    if (!bos[i][j]) kaya.dortgen(ust(x0, z0), ust(x1, z0), ust(x1, z1), ust(x0, z1), [mx, 99, mz], RENK.kaya, 0.55 + 0.35 * gurultu(mx, 1, mz));
+    kaya.dortgen(ust(x0, z0), ust(x1, z0), ust(x1, z1), ust(x0, z1), [mx, 99, mz], RENK.kaya, 0.55 + 0.35 * gurultu(mx, 1, mz));
+    if (tavanli(i, j)) tavan(x0, z0, x1, z1);
     if (bos[i][j] || komsular.some(([a, b]) => bos[a]?.[b])) {
       const basamakta = mx > 18.95 && mz < BAS_Z && mz > BAS_Z - BAS_BOY * BAS_ADET;
       const t = zeminY(mx, mz);
@@ -267,8 +288,8 @@ export function zindanKur(sahne) {
       kaya.dortgen([a, yk - asin(a), z], [b, yk - asin(b), z], [b, yk, z - BAS_BOY], [a, yk, z - BAS_BOY], [a, 99, z], RENK.kaya, ton);
     }
   }
-  // Kapı üstleri: ince kaya kirişi (kameranın önünü kapatmasın diye üstü açık)
-  for (const [x0, z0, x1, z1] of KAPILAR) kaya.kutu(x0 - 0.05, ZINDAN_Y + 2.2, z0, x1 + 0.05, ZINDAN_Y + 3, z1, RENK.kaya, 0.85, 0.45, 0.1);
+  // Kapı üstleri tavana kadar kaya
+  for (const [x0, z0, x1, z1] of KAPILAR) kaya.kutu(x0 - 0.05, ZINDAN_Y + 2.2, z0, x1 + 0.05, ZINDAN_Y + 3.45, z1, RENK.kaya, 0.85, 0.45, 0.1);
 
   // Oyuncunun hücresindeki demirlik
   for (let x = 0.7; x < 1.9; x += 0.2) esya.silindir(x, ZINDAN_Y, 0, 0.03, 0.03, 2.2, 6, DEMIR);
@@ -373,6 +394,12 @@ export function disMekan() {
       esya.kutu(35.1, 2.2, -30.19, 36.9, 2.4, -29.81, AHSAP_KOYU, 1.2);
       esya.kutu(35, 0.006, -34.2, 37, 0.018, -32.6, 0x7a2f28, 0.9);
       esya.kutu(35.12, 0.01, -34.08, 36.88, 0.024, -32.72, 0xb58a48, 0.8);
+      // Tavanı: kirişler, tahtalar, üstünde sur başlarının ardında kalan toprak dam
+      for (let i = 0; i < 6; i++) esya.kutu(33.1, 2.76, -34.5 + i * 0.8, 38.9, 2.9, -34.34 + i * 0.8, AHSAP_KOYU, 0.9 + 0.3 * gurultu(i, 2, 6));
+      for (let i = 0; i < 20; i++) esya.kutu(33.1 + i * 0.29, 2.9, -34.9, 33.1 + i * 0.29 + 0.283, 2.94, -30.1, AHSAP, 0.5 + 0.3 * gurultu(i, 6, 2));
+      toprak.kutu(33.1, 2.94, -34.9, 38.9, 2.985, -30.1, 0xb8986a, (x, _, z) => 0.75 + 0.35 * dalga(x, z), 1);
+      // Zindan kapısının üstü
+      tas.kutu(21.87, 2.6, -19.12, 22.15, 3, -17.88, RENK.sur, tasTonu);
       tas.ekle(sahne, tasMalzemesi);
       toprak.ekle(sahne, toprakMalzemesi);
       esya.ekle(sahne, duzMalzeme, false);
@@ -382,12 +409,15 @@ export function disMekan() {
 
 // ---------- Sarnıç ----------
 export function sarnicKur(sahne) {
-  const tas = new Yigin(suIsigi), su = new Yigin(), TAS = 0xa8a293, KOYU = 0x7d7b72;
+  const tas = new Yigin((r, x, y, z) => { // dış yüzler sur taşı rengindedir
+    if (x < 101.846 || x > 120.16 || z < -18.16 || z > -4.844 || y > 4.75) r.setHex(RENK.sur).multiplyScalar(tasTonu(x, y, z)); else suIsigi(r, x, y, z);
+  });
+  const su = new Yigin(), TAS = 0xa8a293, KOYU = 0x7d7b72;
   const TABAN = SARNIC_Y, OMUZ = 2.4, XB = 102.15, XS = 116.85;
   const ton = (x, y, z) => (0.8 + 0.28 * dalga(x + y, z)) * (y < TABAN + 0.5 ? 0.72 : 1);
   const kutu = (x0, z0, x1, z1, y1 = 3, y0 = TABAN - 0.1) => tas.kutu(x0, y0, z0, x1, y1, z1, TAS, ton, 0.9);
   kutu(101.85, -18.15, 102.15, -9.5); kutu(101.85, -7.5, 102.15, -4.85);
-  kutu(101.85, -9.5, 102.15, -7.5, -0.02);
+  kutu(101.85, -9.5, 102.15, -7.5, -0.02); kutu(101.85, -9.5, 102.15, -7.5, 3, 2.6);
   kutu(101.85, -18.15, 120.15, -17.85); kutu(101.85, -5.15, 120.15, -4.85);
   kutu(116.85, -18.15, 117.15, -11.6); kutu(116.85, -10.4, 117.15, -4.85); kutu(116.85, -11.6, 117.15, -10.4, 3, TABAN + 2.2);
   kutu(119.85, -18.15, 120.15, -4.85);
@@ -410,7 +440,34 @@ export function sarnicKur(sahne) {
     kutu(x - 0.38, z - 0.38, x + 0.38, z + 0.38, TABAN + 0.25);
     kutu(x - 0.36, z - 0.36, x + 0.36, z + 0.36, OMUZ, OMUZ - 0.13); kutu(x - 0.42, z - 0.42, x + 0.42, z + 0.42, OMUZ + 0.1, OMUZ);
   }
-  // Tonozlar yalnız içeriden görünür (tek yüzlü); kamera üstten bakınca engel olmaz.
+  // Taş dam: yalnız dış yüzleri vardır, içeriden görünmez
+  const D = [101.7, -18.3, 120.3, -4.7], SACAK = 4.8, SIRT = 5.5, ORTA_Z = (D[1] + D[3]) / 2, ic = [111, 3, ORTA_Z];
+  const dis = (a, b, c, d) => { // yüz binanın ortasından dışarı bakar
+    const o = [0, 1, 2].map((i) => (a[i] + b[i] + c[i] + d[i]) / 4);
+    tas.dortgen(a, b, c, d, o.map((v, i) => 2 * v - ic[i]), RENK.sur);
+  };
+  for (const x of [D[0], D[2]]) {
+    for (let z = D[1]; z < D[3] - 0.01; z += 1.7) dis([x, 3, z], [x, 3, z + 1.7], [x, SACAK, z + 1.7], [x, SACAK, z]);
+    dis([x, SACAK, D[1]], [x, SACAK, D[3]], [x, SIRT, ORTA_Z], [x, SIRT, ORTA_Z]);
+  }
+  for (let x = D[0]; x < D[2] - 0.01; x += 1.55) for (const z of [D[1], D[3]]) {
+    dis([x, 3, z], [x + 1.55, 3, z], [x + 1.55, SACAK, z], [x, SACAK, z]);
+    dis([x, SACAK, z], [x + 1.55, SACAK, z], [x + 1.55, SIRT, ORTA_Z], [x, SIRT, ORTA_Z]);
+  }
+  for (const [x0, z0, x1, z1] of [[D[0], D[1], 101.85, D[3]], [120.15, D[1], D[2], D[3]], [D[0], D[1], D[2], -18.15], [D[0], -4.85, D[2], D[3]]]) {
+    tas.dortgen([x0, 3, z0], [x1, 3, z0], [x1, 3, z1], [x0, 3, z1], [x0, -9, z0], RENK.sur); // saçak altı
+  }
+  // Sur yolundan ve gedikten görünen dış yüzler
+  for (const [z0, z1, y0] of [[-18.15, -9.5, -0.1], [-9.5, -7.5, 2.6], [-7.5, -4.85, -0.1]]) dis([101.845, y0, z0], [101.845, y0, z1], [101.845, 3, z1], [101.845, 3, z0]);
+  dis([101.85, TABAN, -4.843], [120.15, TABAN, -4.843], [120.15, 3, -4.843], [101.85, 3, -4.843]);
+  // Sur korkuluklarının batı duvarının iç yüzüne denk gelen uçlarını örter
+  for (const [z0, z1] of [[-14.7, -14.3], [-7.5, -7.3]]) tas.dortgen([102.157, 0, z0], [102.157, 0, z1], [102.157, 1.2, z1], [102.157, 1.2, z0], [105, 0, z0], TAS, 0.9);
+  // Geçidin beşik tonozu
+  for (let i = 0; i < 8; i++) {
+    const n = (k, z) => [118.5 - 1.38 * Math.cos((Math.PI * k) / 8), TABAN + 2.3 + 0.95 * Math.sin((Math.PI * k) / 8), z];
+    for (let z = -17.9; z < -5.2; z += 1.28) tas.dortgen(n(i, z), n(i + 1, z), n(i + 1, z + 1.28), n(i, z + 1.28), [118.5, -9, z], TAS, 0.7 + 0.25 * gurultu(i, 2, z));
+  }
+  // Tonozlar tek yüzlüdür
   for (const [z0, z1, yuk] of [[-17.85, -16.7, 0.45], [-16.7, -9.3, 2.3], [-9.3, -5.15, 1.6]]) {
     const N = 14, orta = (z0 + z1) / 2, yari = (z1 - z0) / 2, r = (yari * yari + yuk * yuk) / (2 * yuk), acik = Math.asin(yari / r) * (yuk > yari ? -1 : 1);
     const nokta = (i, x, dus = 0) => {
@@ -425,7 +482,7 @@ export function sarnicKur(sahne) {
       // Alın duvarı (yarım ay)
       for (const [x, yon] of [[XB + 0.005, 1], [XS - 0.005, -1]]) {
         const a = nokta(i, x), b = nokta(i + 1, x);
-        if (Math.max(a[1], b[1]) > 3) tas.dortgen([x, 3, a[2]], [x, 3, b[2]], [x, Math.max(3, b[1]), b[2]], [x, Math.max(3, a[1]), a[2]], [x + yon, 3, orta], TAS, 0.9);
+        if (Math.max(a[1], b[1]) > 3) tas.dortgen([x, 2.95, a[2]], [x, 2.95, b[2]], [x, Math.max(3, b[1]), b[2]], [x, Math.max(3, a[1]), a[2]], [x + yon, 3, orta], TAS, 0.9);
       }
       // İnce kaburga kemerler
       if (yari < 1) continue;

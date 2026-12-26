@@ -84,11 +84,12 @@ export function karart(metin) {
 }
 
 // Tam ekran sayfa: başlangıç, iki son, kaybetme. gorseller/<ad>.png varsa arkada görünür.
-export function ekranAc(ad, baslik, paragraflar, dugme, tiklaninca) {
+// ust: başlığın üstündeki küçük satır (isteğe bağlı)
+export function ekranAc(ad, baslik, paragraflar, dugme, tiklaninca, ust = '') {
   const ekran = al('ekran');
   const resim = gorselYolu(ad);
   ekran.style.backgroundImage = resim ? `linear-gradient(#0009, #000c), url("${resim}")` : '';
-  ekran.innerHTML = `<div><h1>${baslik}</h1>${paragraflar.map((p) => `<p>${p}</p>`).join('')}<button>${dugme}</button></div>`;
+  ekran.innerHTML = `<div>${ust && `<p class="ust">${ust}</p>`}<h1>${baslik}</h1>${paragraflar.map((p) => `<p>${p}</p>`).join('')}<button>${dugme}</button></div>`;
   ekran.dataset.ad = ad;
   ekran.classList.add('acik');
   const tus = ekran.querySelector('button');

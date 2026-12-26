@@ -66,31 +66,72 @@ export function nesne(ad, [en, boy, derinlik], renk) {
       kutu.geometry.dispose();
       kutu.material.dispose();
       grup.add(model);
-      if (gltf.animations.length) {
-        const mikser = new THREE.AnimationMixer(model);
-        const bul = (desen) => gltf.animations.find((a) => desen.test(a.name));
-        const dur = bul(/idle/i) ?? gltf.animations[0];
-        const yuru = bul(/walk/i) ?? bul(/run/i) ?? dur;
-        canlandiricilar.add({ grup, mikser, dur: mikser.clipAction(dur), yuru: mikser.clipAction(yuru), eski: null, son: grup.position.clone() });
-      }
+      if (gltf.animations.length) canlandirici(grup, model, gltf.animations);
     }).catch((hata) => console.warn(`${ad}.glb yüklenemedi, kutu gösteriliyor`, hata));
   }
   return grup;
 }
 
-// Modelin içinde "idle" ve "walk" animasyonu varsa hareketine göre oynatır.
+// Klipteki ayakların gidip geldiği yoldan, klibin hangi hıza göre yapıldığını bulur (m/sn).
+function klipHizi(model, mikser, klip, yerde, varsayilan) {
+  const ayak = model.getObjectByName('ayakSol') ?? model.getObjectByName('footl');
+  if (!ayak) return varsayilan;
+  const eylem = mikser.clipAction(klip).play();
+  const p = new THREE.Vector3(), ters = new THREE.Matrix4();
+  let az = Infinity, cok = -Infinity;
+  for (let i = 0; i < 24; i++) {
+    mikser.setTime((klip.duration * i) / 24);
+    model.parent.updateWorldMatrix(true, true);
+    p.setFromMatrixPosition(ayak.matrixWorld).applyMatrix4(ters.copy(model.parent.matrixWorld).invert());
+    az = Math.min(az, p.z);
+    cok = Math.max(cok, p.z);
+  }
+  eylem.stop();
+  return (cok - az) / (klip.duration * yerde) || varsayilan;
+}
+
+function canlandirici(grup, model, klipler) {
+  const mikser = new THREE.AnimationMixer(model);
+  const bul = (desen) => klipler.find((a) => desen.test(a.name));
+  const dur = bul(/idle/i) ?? klipler[0], yuru = bul(/walk/i) ?? dur, kos = bul(/run/i) ?? yuru;
+  const c = {
+    grup, mikser, hiz: 0, son: grup.position.clone(),
+    yuruHizi: yuru === dur ? 1.6 : klipHizi(model, mikser, yuru, 0.55, 1.6),
+    kosHizi: kos === dur ? 4.5 : klipHizi(model, mikser, kos, 0.38, 4.5),
+  };
+  // Üçü hep çalar, ağırlıkları hıza göre değişir; böylece geçişte sıçrama olmaz.
+  c.eylem = [dur, yuru, kos].map((k) => mikser.clipAction(k));
+  c.eylem.forEach((e, i) => { e.enabled = true; e.setEffectiveWeight(i ? 0 : 1).play(); });
+  c.eylem[0].time = Math.random() * dur.duration;
+  canlandiricilar.add(c);
+}
+
+// Durma, yürüme ve koşma kliplerini gerçek hıza göre karıştırır; adım temposu hıza uyar, ayak kaymaz.
 export function canlandir(dt) {
+  if (dt <= 0) return;
   for (const c of canlandiricilar) {
     let kok = c.grup;
     while (kok.parent) kok = kok.parent;
     if (!kok.isScene) { canlandiricilar.delete(c); continue; } // mini oyunla birlikte kaldırıldı
-    const hizi = c.grup.position.distanceTo(c.son) / Math.max(dt, 0.001);
-    c.son.copy(c.grup.position);
-    const yeni = hizi > 0.3 ? c.yuru : c.dur;
-    if (yeni !== c.eski) {
-      c.eski?.fadeOut(0.15);
-      yeni.reset().fadeIn(0.15).play();
-      c.eski = yeni;
+    const p = c.grup.position;
+    let v = Math.hypot(p.x - c.son.x, p.z - c.son.z) / dt;
+    c.son.copy(p);
+    if (v > 9) v = 0; // ışınlandı (kayıt noktasına dönüş)
+    c.hiz += (v - c.hiz) * (1 - Math.exp(-12 * dt));
+    const [dur, yuru, kos] = c.eylem;
+    const hareket = THREE.MathUtils.smoothstep(c.hiz, 0.08, 0.7);
+    const kosma = kos === yuru ? 0 : THREE.MathUtils.smoothstep(c.hiz, c.yuruHizi * 1.65, c.yuruHizi * 2.15);
+    dur.setEffectiveWeight(1 - hareket);
+    if (yuru !== dur) {
+      yuru.setEffectiveWeight(hareket * (1 - kosma));
+      yuru.timeScale = THREE.MathUtils.clamp(c.hiz / c.yuruHizi, 0.6, 1.8);
+    }
+    if (kos !== yuru) {
+      kos.setEffectiveWeight(hareket * kosma);
+      kos.timeScale = THREE.MathUtils.clamp(c.hiz / c.kosHizi, 0.7, 1.5);
+      // İki klibin adımları aynı ayakla atılsın
+      const [onde, izleyen] = kosma > 0.5 ? [kos, yuru] : [yuru, kos];
+      izleyen.time = (onde.time / onde.getClip().duration) * izleyen.getClip().duration;
     }
     c.mikser.update(dt);
   }

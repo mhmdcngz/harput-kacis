@@ -13,7 +13,7 @@ export class Nobetci {
     this.govde = nesne('nobetci', [0.6, 1.8, 0.6], 0xc0392b);
     this.koni = new THREE.Mesh(
       new THREE.BufferGeometry(),
-      new THREE.MeshBasicMaterial({ color: 0xff4422, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0xff4422, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }),
     );
     this.noktalar = new Float32Array((ISIN_SAYISI + 2) * 3); // tepe ve dış kenar; yakalama bunu kullanır
     this.koseler = new Float32Array((ISIN_SAYISI + 1) * (HALKA + 1) * 3);
@@ -103,7 +103,7 @@ export class Nobetci {
     return yan(x, z) * yan(gx, gz) >= 0;
   }
 
-  // Oyuncu kısacık (0,15 sn) koninin içinde kalırsa ya da nöbetçiye değerse yakalanır.
+  // Oyuncu kısacık (0,3 sn) koninin içinde kalırsa ya da nöbetçiye değerse yakalanır.
   yakaladiMi(oyuncu, dt) {
     if (!this.etkin || this.bitti) return false;
     const dx = oyuncu.x - this.konum.x, dz = oyuncu.z - this.konum.z;
@@ -113,6 +113,6 @@ export class Nobetci {
     const acikGorus = isin(goz, { x: oyuncu.x, y: GOZ, z: oyuncu.z }) === 1;
     if (uzaklik < 0.8 && acikGorus) return true;
     this.gorme = acikGorus && this.konide(oyuncu) ? this.gorme + dt : 0;
-    return this.gorme > 0.15;
+    return this.gorme > 0.3;
   }
 }
