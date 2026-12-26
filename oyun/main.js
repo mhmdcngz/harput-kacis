@@ -29,6 +29,7 @@ import harcKilidi from '../mini-oyunlar/harc-kilidi.js';
 import { kardesTakibi } from '../mini-oyunlar/kiz-kardes.js';
 
 const KOSMA_HIZI = 4.2, YURUME_HIZI = 1.9; // Shift basılıyken yürür
+const AVLU_NOBETCISI_ILERI = 0.5, ODA_DONUSU_ILERI = 3; // sn
 const EGILME_HIZI = 1.7, EGILME_MENZILI = 0.6; // eğilince nöbetçi bu oranda yakından görür
 const ZIPLAMA_HIZI = 3.7, YERCEKIMI = 12; // en çok 0,57 m; çarpışma iki boyutlu, duvar aşılmaz
 const GORUS_ACISI = 65;
@@ -120,7 +121,7 @@ const cilingirNesnesi = koy('cilingir-seti', [0.35, 0.1, 0.2], 0xc8d0d8, 20.2, -
 
 const sonNobetci = new Nobetci(sahne, { yol: [[-7.4, -1.5], [20.5, -1.5], [20.5, -18.5], [24, -18.5]], hiz: 5.5, dongu: false, menzil: 8 });
 const nobetciler = [
-  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [41.5, -10], [45, -22], [45.3, -21.9], [41.5, -10]], hiz: 2.1, dongu: true, menzil: 10, yariAci: 0.87 }), // avlu: doğu yarısında gidip gelir, ışığın yolunu ve gardiyan odasının önünü görmez. Menzil ve doğu dönüşü (41.5): sura yeni çıkanı 0,6 sn'den uzun görmesin
+  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [41.5, -10], [43.8, -18], [44.1, -17.9], [41.5, -10]], hiz: 2.1, dongu: true, menzil: 9, yariAci: 0.87 }), // avlu: doğu yarısında gidip gelir, ışığın yolunu ve gardiyan odasının önünü görmez. Menzil ve doğu dönüşü (41.5): sura yeni çıkanı 0,6 sn'den uzun görmesin; kuzey dönüşü (-18): odadan surlara giden kuzey duvarı boyu geçilebilsin
   new Nobetci(sahne, { yol: [[55, -8.5], [55, -13.3], [72, -13.3], [72, -8.5]], hiz: 1.9, dongu: true, menzil: 11, yariAci: Math.PI / 4 }), // surların batısı
   new Nobetci(sahne, { yol: [[80, -13.3], [80, -8.5], [98.5, -8.5], [98.5, -13.3]], hiz: 1.9, dongu: true, menzil: 11, yariAci: Math.PI / 4 }), // surların doğusu
 ];
@@ -191,7 +192,7 @@ function dikDur() {
 
 function dunyayiDurumaGoreKur() {
   dikDur();
-  const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 74.8, z: -8.9, yon: DOGU, kardes: [74.8, -8.2] } : GOREVLER[durum.sonGorev];
+  const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 74.8, z: -8.4, yon: DOGU, kardes: [74.8, -9.2] } : GOREVLER[durum.sonGorev];
   oyuncu.position.set(g.x, zeminY(g.x, g.z), g.z);
   oyuncu.rotation.set(0, g.yon, 0);
   kardes.rotation.set(0, g.yon, 0);
@@ -211,6 +212,9 @@ function dunyayiDurumaGoreKur() {
   sonNobetci.sifirla(false);
   sonNobetci.bitti = gecildi('zindan-kapisi');
   nobetciler.forEach((n) => n.sifirla(true));
+  // Avludaki yola biraz ileriden başlar ki dönünce hemen koşan oyuncu hep aynı yerde ona rastlamasın
+  const ilerden = durum.sonGorev === 'oda' ? ODA_DONUSU_ILERI : AVLU_NOBETCISI_ILERI;
+  for (let t = 0; t < ilerden; t += 0.05) nobetciler[0].ilerle(0.05, false);
   taslar.sifirla();
   nobetciBekleme = null;
   sifreSoylendi = false;
@@ -310,6 +314,7 @@ function kaybet(neden, gorev = durum.sonGorev) {
     arayuz.karart(null);
     kip = 'oyna';
     fareyiKilitle();
+    if (durum.secim && (gorev === 'avlu' || gorev === 'oda')) arayuz.ileti('Nöbetçi sana dönükse sur kapısının yanındaki arabanın arkasında bekle.', 6);
   }, 2200);
 }
 
