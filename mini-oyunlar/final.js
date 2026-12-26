@@ -3,6 +3,8 @@
 // ve kapanması oyunun kendi sahnesidir (oyun/veda.js).
 // Kamerayı, kapıyı (hedef) ve oyuncuyu oyun verir, bitince eski hâline de oyun getirir.
 import { zeminY } from '../oyun/dunya.js';
+import { kolTut } from './kol.js';
+import { anahtarYap } from './anahtar.js';
 
 // ---------- Zorluk ayarı ----------
 const CEVIRME = 3.4;        // kilidi açmak için E'nin basılı tutulacağı süre (sn). Büyürse zorlaşır.
@@ -10,6 +12,8 @@ const GERI_KAYMA = 0.4;     // E bırakılınca anahtar, dönme hızının bu or
 const GARDIYAN_HIZI = 3.1;  // m/sn. Büyürse zorlaşır.
 
 const GARDIYAN_GIRIS = 1.2; // gardiyanlar sarnıca girer (sn)
+const ANAHTAR_BOYU = 1.05;
+const BILEK = [-0.55, 0.9];  // anahtar çevrilirken bileğin başı ve sonu (radyan)
 const YAKALAMA = 1.3;       // gardiyan bu kadar yaklaşınca yakalar (m)
 
 export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu, herKare, nesne }) {
@@ -25,7 +29,7 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     const yer = (dogu, guney, y = 0) => v(orta.x + dogu, taban + y, orta.z + guney);
     const kapaliAci = hedef.rotation.y;
 
-    oyuncu.position.copy(yer(-0.65, -0.3));
+    oyuncu.position.copy(yer(-0.74, -0.18)); // kilidin güneyinde, anahtarı kapatmasın
     oyuncu.rotation.set(0, Math.PI / 2, 0);
     const kardes = kardesiBul();
     const kardesYolu = [yer(-1.5, -1.2)];
@@ -44,8 +48,18 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     const uzaklik = () => gardiyanlar[0].n.position.distanceTo(gardiyanSonu);
     const ilkUzaklik = uzaklik();
 
-    const anahtar = nesne('anahtar', [0.32, 0.1, 0.1], 0xffd34d);
-    anahtar.position.copy(yer(-0.2, -0.45, 1.05));
+    // Anahtar başından tutulur, ön kol onunla aynı hizadadır; bilek döndükçe birlikte dönerler.
+    const anahtar = anahtarYap(THREE);
+    anahtar.scale.setScalar(ANAHTAR_BOYU);
+    const kol = kolTut(THREE, oyuncu, 'Sol');
+    const kapiYuzu = -0.075, kilitZ = -0.4, kilitY = 1.16;
+    // Baş, dişler kapının içine girecek kadar geride (dişlerin gövdedeki yeri 0,2 ile 0,26 arası)
+    const basYeri = yer(kapiYuzu - 0.2 * ANAHTAR_BOYU, kilitZ, kilitY), dirsekYonu = v(-0.3, -1, 0);
+    const donusEkseni = v(1, 0, 0), elDonusu = new THREE.Quaternion();
+    // -y (ön kol, anahtar) kapıya, +z (başparmak) yukarı
+    const tutus = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(0, 0, -1), v(-1, 0, 0), v(0, 1, 0)));
+    iptal.addEventListener('abort', () => kol.birak(), { once: true });
+    grup.add(kilitYap());
     grup.add(anahtar);
 
     const isik = new THREE.PointLight(0xffb066, 12, 12); // sarnıç çok loş
@@ -61,6 +75,24 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
     function yazi(metin, renk = '') {
       al('yazi').textContent = metin;
       al('yazi').style.color = renk;
+    }
+
+    // Kapıdaki demir kilit aynası ve anahtar deliği
+    function kilitYap() {
+      const k = new THREE.Group();
+      const demir = new THREE.MeshLambertMaterial({ color: 0x4d4a47 }), koyu = new THREE.MeshBasicMaterial({ color: 0x070504 });
+      const ekle = (geo, malzeme, x, y = 0, z = 0) => {
+        const m = new THREE.Mesh(geo, malzeme);
+        m.position.set(x, y, z);
+        k.add(m);
+        return m;
+      };
+      ekle(new THREE.BoxGeometry(0.012, 0.24, 0.17), demir, 0);
+      for (const y of [-0.1, 0.1]) for (const z of [-0.065, 0.065]) ekle(new THREE.SphereGeometry(0.011, 10, 8), demir, -0.006, y, z);
+      ekle(new THREE.CylinderGeometry(0.024, 0.024, 0.004, 20), koyu, -0.007).rotation.z = Math.PI / 2;
+      ekle(new THREE.BoxGeometry(0.004, 0.075, 0.018), koyu, -0.007, -0.037);
+      k.position.copy(yer(kapiYuzu - 0.006, kilitZ, kilitY));
+      return k;
     }
 
     // Oyun kız kardeşi mini oyuna vermiyor: oyuncunun yakınındaki tek başka karakter odur.
@@ -100,8 +132,8 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
       // Önce anahtar ve kilit, gardiyanlar girince geniş açı
       const yakin = t < GARDIYAN_GIRIS;
       const k = Math.min(1, (yakin ? 6 : 3) * dt);
-      kameraYeri.lerp(yakin ? yer(-3, 0.6, 1.9) : yer(-1.2, 5.3, 3.4), k);
-      kameraBakisi.lerp(yakin ? yer(-0.1, -0.2, 1.1) : yer(-3.4, 1, 0.6), k);
+      kameraYeri.lerp(yakin ? yer(-0.95, -1.15, 1.6) : yer(-1.2, 5.3, 3.4), k);
+      kameraBakisi.lerp(yakin ? yer(-0.27, -0.25, 1.17) : yer(-3.4, 1, 0.6), k);
       kamera.position.copy(kameraYeri);
       kamera.lookAt(kameraBakisi);
     }
@@ -139,7 +171,11 @@ export default function baslat({ kap, iptal, THREE, kamera, grup, hedef, oyuncu,
         bitir('basarisiz');
       }
 
-      anahtar.rotation.x = donme * Math.PI;
+      if (asama === 'yakalandi') kol.birak();
+      else {
+        elDonusu.setFromAxisAngle(donusEkseni, BILEK[0] + (BILEK[1] - BILEK[0]) * donme).multiply(tutus);
+        kol.kavra(basYeri, elDonusu, dirsekYonu, anahtar);
+      }
       const zorlama = asama === 'cevir' && basili ? 0.012 : 0;
       hedef.rotation.y = kapaliAci + Math.sin(t * 45) * zorlama; // kapı zangırdar
 
