@@ -42,7 +42,7 @@ Kız kardeşin takip etmesi, "kurtar ya da kaç" seçimi ve kısa son sahne haz�
 
 Sıra:
 1. Karakterler: `oyuncu`, `kiz-kardes`, `nobetci`, `gardiyan`, `mahkum`
-2. `egri-minare` ve `mancinik`
+2. Surlardan görünen manzara: `egri-minare`, `ev`, `cadir`, `mancinik`
 3. Kapılar, masa, kandil, anahtar, çilingir seti
 4. Ekran görselleri ve sesler
 5. Sunum
@@ -99,7 +99,7 @@ Ad listesi:
 |---|---|
 | `oyuncu.glb` | Biz |
 | `kiz-kardes.glb` | Kız kardeş |
-| `nobetci.glb` | Nöbetçi (koridordaki ve surlardaki) |
+| `nobetci.glb` | Nöbetçi (koridor, avlu ve surlardakiler) |
 | `gardiyan.glb` | Hücre önünde boğuşan gardiyan |
 | `mahkum.glb` | Gardiyanı boğan mahkûm |
 | `hucre-kapisi.glb` | Hücre kapısı |
@@ -111,7 +111,9 @@ Ad listesi:
 | `masa.glb` | Nöbetçi masası (0,8 m yüksek) |
 | `kandil.glb` | Sönük kandil |
 | `mancinik.glb` | Mancınık |
-| `egri-minare.glb` | Eğri minare (yalnız manzarada) |
+| `egri-minare.glb` | Eğri minare, yaklaşık 40 m (yalnız manzarada). Düz modelle, eğimi oyun verir |
+| `ev.glb` | Şehirdeki taş ev, yaklaşık 5 m yüksek. Bir model bütün evlere uygulanır; 2.000 üçgenin altında tut |
+| `cadir.glb` | Kuşatma çadırı. Bir model bütün çadırlara uygulanır; basit tut |
 
 Ekranların arka planı (`gorseller/`, png, jpg ya da webp): `baslangic`, `son-feda`, `son-kacis`, `kaybetme`.
 

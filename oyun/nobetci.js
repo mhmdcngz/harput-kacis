@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { nesne } from './varliklar.js';
 import { isin } from './dunya.js';
 
-const ISIN_SAYISI = 28;
+const ISIN_SAYISI = 36;
 const GOZ = 1.3;
 
 // Sabit yolda yürür. Görüş konisi yerde görünür ve duvarlarda kesilir.
@@ -39,7 +39,8 @@ export class Nobetci {
     if (etkin) this.ciz();
   }
 
-  ilerle(dt) {
+  // koniCiz: uzaktaki nöbetçinin konisi boşuna hesaplanmasın
+  ilerle(dt, koniCiz = true) {
     if (!this.etkin || this.bitti) return;
     const [hx, hz] = this.yol[this.hedef];
     const dx = hx - this.konum.x, dz = hz - this.konum.z;
@@ -56,12 +57,14 @@ export class Nobetci {
       const fark = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.aci), Math.cos(Math.atan2(dx, dz) - this.aci));
       this.aci += Math.sign(fark) * Math.min(Math.abs(fark), 4 * dt);
     }
-    this.ciz();
+    this.ciz(koniCiz);
   }
 
-  ciz() {
+  ciz(koniCiz = true) {
     this.govde.position.copy(this.konum);
     this.govde.rotation.y = this.aci;
+    this.koni.visible = koniCiz;
+    if (!koniCiz) return;
     const goz = { x: this.konum.x, y: GOZ, z: this.konum.z };
     this.noktalar.set([goz.x, 0.03, goz.z], 0);
     for (let i = 0; i <= ISIN_SAYISI; i++) {
@@ -73,17 +76,28 @@ export class Nobetci {
     this.koni.geometry.attributes.position.needsUpdate = true;
   }
 
+  // Yalnız ekranda çizilen kırmızı alan sayılır.
+  konide({ x, z }) {
+    const n = this.noktalar;
+    const gx = n[0], gz = n[2];
+    const fark = Math.atan2(x - gx, z - gz) - this.aci;
+    const i = Math.floor(((Math.atan2(Math.sin(fark), Math.cos(fark)) + this.yariAci) / (2 * this.yariAci)) * ISIN_SAYISI);
+    if (i < 0 || i >= ISIN_SAYISI) return false;
+    const a = (i + 1) * 3, b = a + 3;
+    const yan = (px, pz) => (n[b] - n[a]) * (pz - n[a + 2]) - (n[b + 2] - n[a + 2]) * (px - n[a]);
+    return yan(x, z) * yan(gx, gz) >= 0;
+  }
+
   // Oyuncu kısacık (0,15 sn) koninin içinde kalırsa ya da nöbetçiye değerse yakalanır.
   yakaladiMi(oyuncu, dt) {
     if (!this.etkin || this.bitti) return false;
     const dx = oyuncu.x - this.konum.x, dz = oyuncu.z - this.konum.z;
     const uzaklik = Math.hypot(dx, dz);
+    if (uzaklik > this.menzil) { this.gorme = 0; return false; }
     const goz = { x: this.konum.x, y: GOZ, z: this.konum.z };
     const acikGorus = isin(goz, { x: oyuncu.x, y: GOZ, z: oyuncu.z }) === 1;
     if (uzaklik < 0.8 && acikGorus) return true;
-    const fark = Math.atan2(dx, dz) - this.aci;
-    const konide = Math.abs(Math.atan2(Math.sin(fark), Math.cos(fark))) < this.yariAci;
-    this.gorme = acikGorus && konide && uzaklik < this.menzil ? this.gorme + dt : 0;
+    this.gorme = acikGorus && this.konide(oyuncu) ? this.gorme + dt : 0;
     return this.gorme > 0.15;
   }
 }

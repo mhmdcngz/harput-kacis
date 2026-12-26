@@ -4,6 +4,7 @@ import { nesne, canlandir, sesCal, sesleriDurdur } from './varliklar.js';
 import { dunyaKur, kapiKur, carpistir, isin, bosMu } from './dunya.js';
 import { Nobetci } from './nobetci.js';
 import { Taslar } from './taslar.js';
+import { manzaraKur } from './manzara.js';
 import * as arayuz from './arayuz.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
 import cilingir from '../mini-oyunlar/cilingir.js';
@@ -37,7 +38,16 @@ const HAVA = {
 };
 function havayiAyarla(dt) {
   const { x } = oyuncu.position;
-  const h = kip === 'manzara' || (x > 22 && x < 102) ? HAVA.disari : x <= 22 ? HAVA.zindan : HAVA.sarnic;
+  const acikta = kip === 'manzara' || (x > 22 && x < 102);
+  disarisi.visible = acikta;
+  if (acikta) {
+    const g = manzara.guncelle(dt, 1 - durum.kalanSure / TOPLAM_SURE, oyuncu.position);
+    HAVA.disari.sis.copy(g.sis);
+    HAVA.disari.gok = 1.55 + 0.4 * g.isik;
+    HAVA.disari.gunes = 0.9 + 0.8 * g.isik;
+    gunes.color.copy(g.gunes);
+  }
+  const h = acikta ? HAVA.disari : x <= 22 ? HAVA.zindan : HAVA.sarnic;
   const k = Math.min(1, 3 * dt);
   sahne.fog.color.lerp(h.sis, k);
   sahne.background.copy(sahne.fog.color);
@@ -57,6 +67,9 @@ addEventListener('resize', boyutla);
 boyutla();
 
 dunyaKur(sahne);
+const disarisi = new THREE.Group(); // şehir, kuşatma, gökyüzü; kapalı yerlerde çizilmez
+sahne.add(disarisi);
+const manzara = manzaraKur(disarisi);
 const kapilar = {
   hucre: kapiKur(sahne, 'hucre-kapisi', 0, 0, false, 0x4a4f57),
   zindan: kapiKur(sahne, 'zindan-kapisi', 22, -18.5, true, 0x7a4a22),
@@ -112,18 +125,22 @@ let oturum = 0; // yeniden başlayınca eski mini oyun ve bekleme sonuçlarını
 let kameraYonu = KUZEY, kameraEgimi = 0.5;
 let nobetciBekleme = null; // koridora ilk adımdan sonra nöbetçinin gelişine kalan süre
 let anahtarDenendi = false;
+let odaKirildi = false;
+let surYarisi = false; // ilk sur nöbetçisi geçildi: kaybedince aradaki cepten devam
 let iz = []; // kız kardeşin izlediği ayak izleri
 let miniIptal = null;
 let sonSahne = null;
+const MANZARA_SURESI = 2.6;
+let manzaraGorundu = false, manzaraZamani = 0; // surlara ilk çıkışta bir kez
 
 function dunyayiDurumaGoreKur() {
-  const g = GOREVLER[durum.sonGorev];
+  const g = durum.sonGorev === 'surlar' && surYarisi ? { x: 75.2, z: -8.6, yon: DOGU } : GOREVLER[durum.sonGorev];
   oyuncu.position.set(g.x, 0, g.z);
   oyuncu.rotation.y = kameraYonu = g.yon;
   kameraEgimi = 0.5;
   kapilar.hucre.ayarla(gecildi('koridor'));
   kapilar.zindan.ayarla(gecildi('avlu'));
-  kapilar.oda.ayarla(durum.kardesYaninda);
+  kapilar.oda.ayarla(durum.kardesYaninda || odaKirildi);
   kapilar.gecit.ayarla(false);
   bogusmayiGoster();
   anahtarNesnesi.visible = !durum.anahtar2;
@@ -161,6 +178,7 @@ function gorevKaydet(ad) {
 function yeniOyun() {
   oturum++;
   durumuSifirla(baslangicSuresi);
+  manzaraGorundu = odaKirildi = surYarisi = false;
   dunyayiDurumaGoreKur();
   arayuz.karart(null);
   arayuz.ustuGoster(true);
@@ -185,7 +203,7 @@ function kaybet(neden, gorev = durum.sonGorev) {
     if (bu !== oturum) return;
     durum.sonGorev = gorev;
     if (gorev === 'hucre') durum.anahtar1 = false;
-    if (gorev === 'hucre' || gorev === 'koridor') durum.anahtar2 = durum.anahtar3 = false;
+    if (gorev === 'hucre' || gorev === 'koridor') durum.anahtar2 = durum.anahtar3 = odaKirildi = false;
     dunyayiDurumaGoreKur();
     arayuz.karart(null);
     kip = 'oyna';
@@ -292,7 +310,7 @@ const etkilesimler = [
     metin: () => {
       if (kapilar.zindan.acikMi()) return null;
       if (durum.anahtar2 && !anahtarDenendi) return 'Zindan kapısında 2. anahtarı dene';
-      return durum.anahtar3 ? 'Kilidi çilingir setiyle aç' : 'Zindan kapısı (kilitli)';
+      return durum.anahtar2 && durum.anahtar3 ? 'Kilidi çilingir setiyle aç' : 'Zindan kapısı (kilitli)';
     },
     async yap() {
       if (!durum.anahtar2) return arayuz.ileti('Kilitli. Yakındaki yan hücrelerden birinde anahtar olabilir.');
@@ -321,6 +339,7 @@ const etkilesimler = [
       // Hikâye kararı: burada yakalanınca bölümün başına (koridora) dönülür.
       if (sonuc === 'basarisiz') return kaybet('Gürültüyü duyan gardiyanlar seni yakaladı.', 'koridor');
       if (sonuc !== 'basarili') return;
+      odaKirildi = true;
       kapilar.oda.ayarla(true);
       sesCal('kapi');
       arayuz.ileti('Kapı kırıldı! Kız kardeşin içeride.');
@@ -463,11 +482,14 @@ function bolgeleriDenetle() {
     sesCal('ayak-sesi');
   }
   if (gecildi('avlu')) {
+    if (x > 74.6 && x < 76) surYarisi = true;
+    else if (x < 50) surYarisi = false; // avluya döndü
     if (x > 102.6 && durum.sonGorev !== 'sarnic') {
       gorevKaydet('sarnic');
       arayuz.ileti('Su sarnıcı. Gizli geçit karşı duvarda, suyun arkasında.');
-    } else if (x > 50.6 && x < 101 && durum.sonGorev !== 'surlar') {
+    } else if (x > 50.6 && x < 101 && !gecildi('surlar')) {
       gorevKaydet('surlar');
+      if (!manzaraGorundu) { manzaraGorundu = true; manzaraZamani = 0; kip = 'manzara'; tuslar.clear(); arayuz.ipucu(null); }
       arayuz.ileti('İki nöbetçi var. Kırmızı görüş alanlarına girme, arkalarından dolan. Yerde işaret görünce kaç, oraya taş düşecek!', 8);
     }
   }
@@ -500,6 +522,11 @@ function adim(dt) {
     }
   }
   if (kip === 'son') return sonSahneyiIlerlet(dt);
+  if (kip === 'manzara') { // nöbetçi, taş ve süre durur
+    manzaraZamani += dt;
+    if (manzaraZamani >= MANZARA_SURESI) { kip = 'oyna'; kameraEgimi = 0.32; }
+    return;
+  }
   if (kip !== 'oyna') return;
   yuru(dt);
   kardesiYurut(dt);
@@ -517,14 +544,14 @@ function adim(dt) {
       arayuz.ileti('Son nöbetçi savaşa gitti, zindan kapısını arkasından kilitledi. Koridor boş.');
     }
   }
-  for (const n of nobetciler) n.ilerle(dt);
+  for (const n of nobetciler) n.ilerle(dt, n.konum.distanceTo(oyuncu.position) < 50);
   if (taslar.ilerle(dt, oyuncu.position)) return kaybet('Mancınık taşı isabet etti.');
   if ([sonNobetci, ...nobetciler].some((n) => n.yakaladiMi(oyuncu.position, dt))) {
     kaybet('Yakalandın.');
   }
 }
 
-const bakis = new THREE.Vector3(), kameraHedefi = new THREE.Vector3();
+const bakis = new THREE.Vector3(), kameraHedefi = new THREE.Vector3(), kameraBakisi = new THREE.Vector3();
 let gorunenEgim = kameraEgimi;
 function kameraIsini(egim) {
   const uzaklik = 5.5, c = Math.cos(egim);
@@ -543,7 +570,15 @@ function kamerayiYerlestir(dt = 1) {
   gorunenEgim += (egim - gorunenEgim) * Math.min(1, 10 * dt);
   const t = kameraIsini(gorunenEgim);
   kamera.position.lerpVectors(bakis, kameraHedefi, t < 1 ? Math.max(0.12, t - 0.06) : 1);
-  kamera.lookAt(bakis.x, 1.4, bakis.z);
+  kameraBakisi.set(bakis.x, 1.4, bakis.z);
+  if (kip === 'manzara') {
+    // Yumuşak git, bekle, dön
+    const p = Math.min(1, manzaraZamani / 0.5, (MANZARA_SURESI - manzaraZamani) / 0.4);
+    const k = p * p * (3 - 2 * p);
+    kamera.position.lerp(manzara.bakis.konum, k);
+    kameraBakisi.lerp(manzara.bakis.hedef, k);
+  }
+  kamera.lookAt(kameraBakisi);
 }
 
 let onceki = performance.now();

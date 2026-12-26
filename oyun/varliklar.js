@@ -60,6 +60,8 @@ export function nesne(ad, [en, boy, derinlik], renk) {
       model.scale.multiplyScalar(olcek);
       model.position.sub(new THREE.Vector3(orta.x, sinir.min.y, orta.z).multiplyScalar(olcek));
       grup.remove(kutu);
+      kutu.geometry.dispose();
+      kutu.material.dispose();
       grup.add(model);
       if (gltf.animations.length) {
         const mikser = new THREE.AnimationMixer(model);
