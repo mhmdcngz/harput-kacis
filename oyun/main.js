@@ -17,6 +17,7 @@ import { TakipKamerasi } from './kamera.js';
 import { Durus } from './durus.js';
 import { Uyari } from './uyari.js';
 import { Alarm } from './alarm.js';
+import { anahtarYap } from '../mini-oyunlar/anahtar.js';
 import gardiyanAnahtari from '../mini-oyunlar/gardiyan-anahtari.js';
 import cilingir from '../mini-oyunlar/cilingir.js';
 import kapiKirma from '../mini-oyunlar/kapi-kirma.js';
@@ -106,12 +107,16 @@ const gardiyan = koy('gardiyan', [0.6, 1.8, 0.6], 0x8e2f24, 1.3, -0.45);
 const mahkum = koy('mahkum', [0.6, 1.8, 0.6], 0xb08d57, 1.3, -1.1);
 koy('masa', [1.4, 0.8, 0.7], 0x6b4423, 20.2, -19.35);
 koy('kandil', [0.2, 0.35, 0.2], 0x8a7a3a, 20.2, -19.15, 0.8);
-const anahtarNesnesi = koy('anahtar', [0.4, 0.12, 0.15], 0xffd34d, 15.6, -13.4, 0.82);
+const anahtarNesnesi = anahtarYap(THREE); // sandığın üstünde yatar, boğumu tahtaya değer
+anahtarNesnesi.scale.setScalar(1.6);
+anahtarNesnesi.rotation.set(-Math.PI / 2, 0, 0.45);
+anahtarNesnesi.position.set(15.53, zeminY(15.6, -13.4) + 0.836, -13.54);
+sahne.add(anahtarNesnesi);
 const cilingirNesnesi = koy('cilingir-seti', [0.35, 0.1, 0.2], 0xc8d0d8, 20.2, -19.52, 0.8);
 
 const sonNobetci = new Nobetci(sahne, { yol: [[-7.4, -1.5], [20.5, -1.5], [20.5, -18.5], [24, -18.5]], hiz: 5.5, dongu: false, menzil: 8 });
 const nobetciler = [
-  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [43, -10], [45, -22], [42, -22], [42.1, -22.4], [45, -22], [43, -10]], hiz: 2.1, dongu: true, menzil: 8 }), // avlu: doğu yarısında gidip gelir, ışığın yoluna girmez, gardiyan odasının önünü ve kapıdan sura çıkanı görmez
+  new Nobetci(sahne, { yol: [[34, -10], [34.2, -9.6], [43, -10], [45, -22], [45.3, -21.9], [43, -10]], hiz: 2.1, dongu: true, menzil: 8 }), // avlu: doğu yarısında gidip gelir, ışığın yoluna girmez, gardiyan odasının önünü ve kapıdan sura çıkanı görmez
   new Nobetci(sahne, { yol: [[55, -8.5], [55, -13.3], [72, -13.3], [72, -8.5]], hiz: 1.9, dongu: true }), // surların batısı
   new Nobetci(sahne, { yol: [[80, -13.3], [80, -8.5], [98.5, -8.5], [98.5, -13.3]], hiz: 1.9, dongu: true }), // surların doğusu
 ];
@@ -448,6 +453,7 @@ const etkilesimler = [
       if (!sonNobetci.bitti) return arayuz.ileti('Önce saklan! Son nöbetçi geçmeden olmaz.');
       durum.anahtar3 = true;
       alarm.baslat();
+      arayuz.konus(KONUSMA.alarm); // ipucu bu bağırıştan sonra gösterilir
       cilingirNesnesi.visible = false;
       sesCal('anahtar');
       arayuz.ileti(!durum.anahtar2 ? 'Kandilin arkasında bir çilingir seti! Şimdi ışık sızan yan hücredeki anahtarı bul.'
@@ -851,7 +857,7 @@ cizici.setAnimationLoop((simdi) => {
   parilti.guncelle(dt);
   avlu.guncelle(dt, oyuncu.position.x);
   havayiAyarla(dt);
-  if (alarm.guncelle(dt, kip, oyuncu.position)) arayuz.ileti('Kale kapısının parmaklığı iniyor! Artık tek yol surlar.', 5);
+  alarm.guncelle(dt, kip, oyuncu.position);
   // Mini oyun sürerken kamera onundur
   if (mini) miniKare(Math.min(dt, 0.1));
   else if (kip === 'son' && sonSahne.veda) sonSahne.veda.kameraKur();
