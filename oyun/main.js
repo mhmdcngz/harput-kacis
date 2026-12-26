@@ -286,6 +286,27 @@ function gorevKaydet(ad) {
   if (GOREVLER[ad].bolum) arayuz.bolumYaz(GOREVLER[ad].bolum);
 }
 
+let darbeT = 0;
+function demireCarp(dt) {
+  const once = darbeT;
+  darbeT += dt;
+  const t = darbeT - 0.57;
+  if (once < 0.57 && t >= 0) sesCal('demir-darbe', { siddet: 0.95 });
+  const itis = Math.max(0, 1 + t / 0.48) ** 2;
+  const sarsinti = t < 0 ? 0 : Math.exp(-8 * t);
+  const z = t < 0 ? -0.68 + 0.76 * itis : 0.08 * sarsinti * Math.cos(20 * t);
+  gardiyan.position.z = -0.45 + z;
+  gardiyan.rotation.x = t < 0 ? 0.09 * itis : 0.09 * sarsinti * Math.cos(24 * t);
+  mahkum.position.z = -1.1 + z + 0.09 * Math.min(1, itis);
+  mahkum.rotation.x = 0.19 * Math.min(1, itis);
+  if (darbeT >= 1.46) {
+    mahkum.position.z = -1.1;
+    bogusmayiGoster();
+    kip = 'oyna';
+    arayuz.ileti('Mahkûm gardiyanı tutuyor. Yaklaş ve E ile anahtarı kap!', 7);
+  }
+}
+
 function yeniOyun() {
   oturum++;
   durumuSifirla(baslangicSuresi());
@@ -294,10 +315,10 @@ function yeniOyun() {
   arayuz.karart(null);
   arayuz.ustuGoster(true);
   arayuz.bolumYaz(GOREVLER.hucre.bolum);
-  arayuz.ileti('Kale kuşatıldı! Bir mahkûm, gardiyanı demirliklerine yasladı. Anahtarı kap!', 7);
+  darbeT = 0;
   sesCal('muzik', { dongu: true, siddet: 0.35 });
-  sesCal('mancinik');
-  kip = 'oyna';
+  kip = 'darbe';
+  tuslar.clear();
   fareyiKilitle();
 }
 
@@ -441,10 +462,6 @@ const etkilesimler = [
     x: 1.2, z: 0.5, r: 1.6,
     metin: () => (!durum.anahtar1 ? 'Gardiyanın anahtarını kap' : null),
     async yap() {
-      kip = 'video';
-      tuslar.clear();
-      document.exitPointerLock?.();
-      await araOynat('bogusma');
       const sonuc = await miniOyun(gardiyanAnahtari, gardiyan);
       if (sonuc === 'basarisiz') return kaybet('Gardiyan kurtuldu.');
       if (sonuc !== 'basarili') return;
@@ -841,6 +858,7 @@ function gorevMetni() {
 }
 
 function adim(dt) {
+  if (kip === 'darbe') return demireCarp(dt);
   if (kip === 'oyna' || kip === 'mini') {
     durum.kalanSure = Math.max(0, durum.kalanSure - dt);
     if (durum.kalanSure === 0) {
@@ -891,6 +909,13 @@ function adim(dt) {
 const kameraBakisi = new THREE.Vector3();
 function kamerayiYerlestir(dt = 1) {
   takipKamerasi.yerlestir(dt, kameraBakisi);
+  if (kip === 'darbe') {
+    const k = Math.min(1, (1.46 - darbeT) / 0.56);
+    const t = darbeT - 0.57;
+    const titreme = t < 0 ? 0 : 0.055 * Math.sin(73 * t) * Math.exp(-10 * t);
+    kamera.position.lerp(new THREE.Vector3(0.22, 1.48 + titreme, 1.55), k);
+    kameraBakisi.lerp(new THREE.Vector3(1.3, 1.15, -0.48), k);
+  }
   if (kip === 'manzara') {
     // Yumuşak git, bekle, dön
     const p = Math.min(1, manzaraZamani / 0.5, (MANZARA_SURESI - manzaraZamani) / 0.4);
@@ -952,7 +977,7 @@ const baslangicEkrani = () => arayuz.ekranAc('baslangic', 'Harput Kalesi\'nden K
 ], [
   { yazi: 'Kolay', aciklama: 'Ne yapacağın ekranda yazar. 10 dakika.', deger: false },
   { yazi: 'Zor', aciklama: 'İpucu yok, yolunu kendin bul. 8 dakika.', deger: true },
-], (zor) => { durum.zor = zor; girisOynat().then(yeniOyun); });
+], (zor) => { durum.zor = zor; girisOynat().then(() => araOynat('bogusma')).then(yeniOyun); });
 baslangicEkrani();
 
 // Deneme için: geliştirme sunucusunda ya da adresin sonunda #deneme varken
