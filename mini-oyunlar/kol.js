@@ -7,7 +7,7 @@ export function kolTut(THREE, karakter, taraf) {
   const V = () => new THREE.Vector3();
   const omuz = V(), dirsek = V(), bilek = V(), istenen = V(), yon = V(), yan = V(), simdiki = V();
   const donus = new THREE.Quaternion(), dunya = new THREE.Quaternion(), ust = new THREE.Quaternion();
-  const bilek2 = V(), AVUC = new THREE.Vector3(-0.037, -0.11, -0.005); // tutulan nesnenin ekseni, bilek kemiğine göre
+  const bilek2 = V(), TUTUS = new THREE.Vector3(...TUTUS_YERI);
   let kemik = null, degisen = [];
 
   // Kemiği, "simdi" yönü "hedef" yönüne gelecek biçimde döndürür.
@@ -60,13 +60,13 @@ export function kolTut(THREE, karakter, taraf) {
     cevir(kemik.el, simdiki, istenen.copy(parmak)); // el ön kolun devamı sayılır
   }
 
-  // Eldeki nesneyi kavrar. yer: avucun ortası, elDonusu: elin dünyadaki dönüşü (+z başparmak yanı, -y parmaklar).
-  // nesne avuca oturtulur ve hep elle birlikte gider; nesneDonusu: nesnenin ele göre dönüşü, tutma: nesnenin tutulan noktası.
-  function kavra(yer, elDonusu, kivrim, nesne, nesneDonusu, tutma) {
+  // Anahtar tutuşu: nesne başparmağın içiyle işaret parmağının yanı arasında sıkışır ve hep elle birlikte gider.
+  // yer: sıkışan noktanın dünyadaki yeri. elDonusu: elin dönüşü (-y ön kolun ve anahtarın yönü, +z başparmak yanı).
+  function kavra(yer, elDonusu, kivrim, nesne) {
     if (kemikleriBul()) {
       yumruk(true);
       const { onKol, el } = kemik;
-      buk(bilek2.copy(AVUC).applyQuaternion(elDonusu).negate().add(yer), kivrim);
+      buk(bilek2.copy(TUTUS).applyQuaternion(elDonusu).negate().add(yer), kivrim);
       // Bileğin burulmasının çoğunu ön kol alır
       donus.copy(elDonusu).multiply(el.getWorldQuaternion(dunya).invert());
       const pay = 2 * Math.atan2(donus.x * simdiki.x + donus.y * simdiki.y + donus.z * simdiki.z, donus.w);
@@ -76,10 +76,9 @@ export function kolTut(THREE, karakter, taraf) {
       onKol.updateWorldMatrix(false, true);
       el.quaternion.copy(onKol.getWorldQuaternion(ust).invert().multiply(elDonusu));
       el.updateWorldMatrix(false, true);
-      nesne.position.copy(AVUC).applyMatrix4(el.matrixWorld);
+      nesne.position.copy(TUTUS).applyMatrix4(el.matrixWorld);
     } else nesne.position.copy(yer);
-    nesne.quaternion.copy(elDonusu).multiply(nesneDonusu);
-    nesne.position.sub(yan.copy(tutma).multiply(nesne.scale).applyQuaternion(nesne.quaternion));
+    nesne.quaternion.copy(elDonusu);
   }
 
   // Modelde parmak kemiği yok: elin köşeleri bükülmüş bir kopyası takılır, bırakınca aslına dönülür.
@@ -99,7 +98,14 @@ export function kolTut(THREE, karakter, taraf) {
   return { uzan, kavra, birak: () => yumruk(false) };
 }
 
-// oyuncu.glb'nin sol eline göre ölçüler (bilek kemiğine göre, metre): avuç -x'e bakar, parmaklar -y'ye uzanır.
+// Ölçüler oyuncu.glb'nin sol eline göre (bilek kemiğine göre, metre):
+// parmaklar -y'ye uzanır, avuç -x'e bakar, başparmak +z yanındadır.
+const TUTUS_YERI = [-0.04, -0.138, 0.047];
+// Parmağın eksen çizgisi (x, y): kök, orta boğum, uç boğum, uç; her boğumda eklenen bükülme (radyan)
+const PARMAK = [[0, -0.1], [-0.012, -0.133], [-0.04, -0.147], [-0.078, -0.145]];
+const BUKUM = [0.7, 1.05, 0.3];
+const BASPARMAK = { kok: [-0.012, -0.03], aci: 0.5, kalk: 0.017 };
+
 function parmaklariKapat(THREE, ag, elKemigi) {
   const no = ag.skeleton.bones.indexOf(elKemigi), g = ag.geometry;
   const { position: yer, normal, skinIndex: kemikNo, skinWeight: agirlik } = g.attributes;
@@ -109,23 +115,36 @@ function parmaklariKapat(THREE, ag, elKemigi) {
   const p = new THREE.Vector3(), n = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1);
   const gecis = THREE.MathUtils.smoothstep;
   let degisti = false;
-  const don = (px, py, aci) => {
+  const don = ([px, py], aci) => {
     const c = Math.cos(aci), s = Math.sin(aci), x = p.x - px, y = p.y - py;
     p.x = px + x * c - y * s;
     p.y = py + x * s + y * c;
     n.applyAxisAngle(z, aci);
   };
+  // Köşenin parmak ekseni boyunca yeri: 0 kök, 1 orta boğum, 2 uç boğum, 3 uç
+  function boyunca() {
+    let en = Infinity, sonuc = 0;
+    for (let k = 0; k < 3; k++) {
+      const [ax, ay] = PARMAK[k], dx = PARMAK[k + 1][0] - ax, dy = PARMAK[k + 1][1] - ay;
+      const ham = ((p.x - ax) * dx + (p.y - ay) * dy) / (dx * dx + dy * dy);
+      const t = THREE.MathUtils.clamp(ham, 0, 1), u = Math.hypot(p.x - ax - dx * t, p.y - ay - dy * t);
+      if (u < en) { en = u; sonuc = k + (k ? t : Math.min(1, ham)); }
+    }
+    return sonuc;
+  }
   for (let i = 0; i < yer.count; i++) {
     if (eleAit(i) < 0.5) continue;
     p.fromBufferAttribute(yer, i).applyMatrix4(ele);
     n.fromBufferAttribute(normal, i);
-    const basparmak = p.x < -0.028 && p.y > (p.x < -0.04 ? -0.115 : -0.08) && p.z > 0;
-    if (basparmak) don(-0.03, -0.045, 0.35 * gecis(-p.x, 0.028, 0.055));
-    else if (p.y < -0.1) {
-      const orta = gecis(-p.x, 0.035, 0.062);
-      const kok = gecis(-p.y, 0.1, 0.125);
-      don(-0.05, -0.145, -1.05 * orta); // orta boğum
-      don(0.005, -0.1, -0.25 * kok); // parmağın kökü
+    const basparmak = p.x < -0.024 && p.y > (p.x < -0.04 ? -0.115 : -0.08) && p.z > 0;
+    if (basparmak) {
+      const w = gecis(-p.x, 0.024, 0.05);
+      don(BASPARMAK.kok, BASPARMAK.aci * w);
+      p.z += BASPARMAK.kalk * w;
+    } else if (p.y < -0.085) {
+      const s = boyunca();
+      if (p.z < 0) p.z *= 1 - 0.14 * s; // açık duran parmaklar birbirine yaklaşır
+      for (let k = 2; k >= 0; k--) don(PARMAK[k], -BUKUM[k] * gecis(s, k - 0.3, k + 0.3));
     } else continue;
     degisti = true;
     p.applyMatrix4(geri);
